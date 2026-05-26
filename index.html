@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Creative Performance Analyzer · AI Edition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Inter',system-ui,sans-serif;background:#f5f4ff;color:#1a1a2e;min-height:100vh;}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;}
+input[type=number]{-moz-appearance:textfield;}
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:9px;}
+
+/* ── Layout ── */
+.app{max-width:1140px;margin:0 auto;padding:20px 16px;}
+.header{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #e8e5ff;border-radius:16px;padding:13px 20px;margin-bottom:10px;gap:12px;flex-wrap:wrap;}
+.header-left{display:flex;align-items:center;gap:12px;}
+.logo{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#7c3aed,#4f46e5);display:flex;align-items:center;justify-content:center;color:#fff;font-size:17px;flex-shrink:0;}
+.h-title{font-size:15px;font-weight:700;color:#1a1a2e;}
+.h-sub{font-size:10px;color:#9ca3af;margin-top:1px;}
+.header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.mode-toggle{display:flex;background:#f5f4ff;border:1px solid #e8e5ff;border-radius:10px;padding:3px;gap:2px;}
+.mode-btn{padding:6px 14px;border-radius:8px;border:none;background:transparent;font-size:11px;font-weight:600;cursor:pointer;color:#9ca3af;transition:all .15s;font-family:inherit;white-space:nowrap;}
+.mode-btn.active{background:#fff;color:#7c3aed;box-shadow:0 1px 4px #7c3aed22;}
+.proto-badge{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe;border-radius:99px;font-size:11px;font-weight:600;white-space:nowrap;}
+.proto-dot{width:5px;height:5px;border-radius:50%;background:#7c3aed;animation:pulse 1.6s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.8);}}
+
+.banner{background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;border-radius:12px;padding:10px 16px;margin-bottom:18px;font-size:12px;line-height:1.6;display:flex;gap:8px;}
+
+/* ── Cards ── */
+.cols{display:grid;grid-template-columns:284px 1fr;gap:14px;align-items:start;}
+@media(max-width:800px){.cols{grid-template-columns:1fr;}}
+.card{background:#fff;border:1px solid #e8e5ff;border-radius:16px;padding:16px 18px;margin-bottom:11px;}
+.card:last-child{margin-bottom:0;}
+.card-title{font-size:13px;font-weight:700;color:#1a1a2e;display:flex;align-items:center;gap:7px;margin-bottom:13px;flex-wrap:wrap;}
+.card-title svg{color:#7c3aed;flex-shrink:0;}
+.card-title .opt{font-size:10px;font-weight:400;color:#9ca3af;margin-left:auto;}
+.card-title .ai-tag{font-size:10px;font-weight:600;padding:2px 8px;background:#f5f3ff;color:#7c3aed;border:1px solid #ddd6fe;border-radius:99px;margin-left:auto;}
+
+/* ── Image Upload ── */
+.img-wrap{position:relative;}
+#preview-img{width:100%;max-height:180px;object-fit:cover;border-radius:10px;display:none;}
+.dropzone{border:2px dashed #ddd6fe;border-radius:12px;padding:22px 16px;text-align:center;cursor:pointer;transition:all .15s;background:#faf9ff;}
+.dropzone:hover,.dropzone.over{border-color:#7c3aed;background:#f5f3ff;}
+.dropzone p{font-size:12px;color:#6b7280;margin-top:4px;}
+.dropzone small{font-size:10px;color:#9ca3af;}
+
+/* AI scanning overlay */
+.scan-overlay{position:absolute;inset:0;border-radius:10px;background:rgba(124,58,237,.08);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;}
+.scan-line{position:absolute;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,#7c3aed,transparent);animation:scanMove 1.4s ease-in-out infinite;}
+@keyframes scanMove{0%{top:0;}100%{top:100%;}}
+.scan-text{font-size:11px;font-weight:600;color:#7c3aed;background:#fff;padding:4px 10px;border-radius:99px;border:1px solid #ddd6fe;}
+.remove-btn{position:absolute;top:6px;right:6px;background:#fff;border:1px solid #e5e7eb;border-radius:50%;width:22px;height:22px;cursor:pointer;font-size:11px;color:#6b7280;display:flex;align-items:center;justify-content:center;}
+.remove-btn:hover{color:#ef4444;border-color:#fca5a5;}
+
+/* ── Attribute pills ── */
+.attr-section{margin-bottom:12px;}
+.attr-section:last-child{margin-bottom:0;}
+.attr-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;}
+.attr-label{font-size:10px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;}
+.source-label{font-size:10px;font-weight:600;padding:1px 7px;border-radius:99px;animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-2px);}to{opacity:1;transform:translateY(0);}}
+.src-ai{background:#f5f3ff;color:#7c3aed;border:1px solid #ddd6fe;}
+.src-manual{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;}
+.attr-pills{display:flex;flex-wrap:wrap;gap:4px;}
+.apill{padding:4px 9px;border-radius:99px;border:1.5px solid #e5e7eb;background:#f9fafb;font-size:11px;cursor:pointer;color:#6b7280;font-weight:500;transition:all .15s;user-select:none;}
+.apill:hover{border-color:#c4b5fd;color:#7c3aed;background:#f5f3ff;}
+.apill.active{background:linear-gradient(135deg,#7c3aed,#4f46e5);border-color:transparent;color:#fff;font-weight:600;}
+
+/* ── Platform ── */
+.platform-row{display:flex;gap:6px;margin-top:5px;}
+.plat-btn{flex:1;padding:7px 4px;border:1.5px solid #e5e7eb;border-radius:10px;background:#fff;font-size:11px;font-weight:600;cursor:pointer;color:#6b7280;transition:all .15s;}
+.plat-btn:hover{border-color:#c4b5fd;color:#7c3aed;}
+.plat-btn.active{background:linear-gradient(135deg,#7c3aed,#4f46e5);border-color:transparent;color:#fff;}
+
+/* ── Metrics ── */
+.metrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;}
+.field label{display:block;font-size:10px;font-weight:600;color:#6b7280;margin-bottom:4px;}
+.input-wrap{position:relative;}
+.input-unit{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:11px;color:#9ca3af;pointer-events:none;}
+.field input{width:100%;border:1.5px solid #e5e7eb;border-radius:10px;padding:8px 9px;font-size:12px;color:#1a1a2e;background:#f9fafb;font-family:inherit;transition:all .15s;}
+.field input.has-unit{padding-left:20px;}
+.field input:focus{outline:none;border-color:#7c3aed;background:#fff;box-shadow:0 0 0 3px #f5f3ff;}
+.field input::placeholder{color:#d1d5db;}
+
+/* ── Buttons ── */
+.analyze-btn{width:100%;padding:12px;border-radius:12px;border:none;background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:11px;font-family:inherit;transition:all .15s;box-shadow:0 4px 14px #7c3aed30;}
+.analyze-btn:hover:not(:disabled){box-shadow:0 6px 20px #7c3aed40;transform:translateY(-1px);}
+.analyze-btn:disabled{background:#e5e7eb;color:#9ca3af;cursor:not-allowed;box-shadow:none;transform:none;}
+.hint{text-align:center;font-size:11px;color:#9ca3af;margin-top:6px;}
+.sample-btn{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border:1.5px solid #e5e7eb;border-radius:10px;background:#fff;color:#6b7280;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit;}
+.sample-btn:hover{border-color:#c4b5fd;color:#7c3aed;background:#f5f3ff;}
+
+/* ── AI Diagnosis Card ── */
+.diag-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;}
+@media(max-width:900px){.diag-grid{grid-template-columns:1fr;}}
+.diag-col{border-radius:10px;padding:10px 12px;}
+.diag-col.strengths{background:#f0fdf4;border:1px solid #bbf7d0;}
+.diag-col.weaknesses{background:#fef2f2;border:1px solid #fecaca;}
+.diag-col.improvements{background:#eff6ff;border:1px solid #bfdbfe;}
+.diag-col h4{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:7px;}
+.diag-col.strengths h4{color:#166534;}
+.diag-col.weaknesses h4{color:#991b1b;}
+.diag-col.improvements h4{color:#1d4ed8;}
+.diag-item{display:flex;align-items:flex-start;gap:6px;margin-bottom:5px;font-size:11px;line-height:1.5;}
+.diag-item:last-child{margin-bottom:0;}
+.diag-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.strengths .diag-dot{background:#16a34a;}
+.weaknesses .diag-dot{background:#dc2626;}
+.improvements .diag-dot{background:#2563eb;}
+.strengths .diag-item{color:#166534;}
+.weaknesses .diag-item{color:#991b1b;}
+.improvements .diag-item{color:#1d4ed8;}
+.audience-tag{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:#faf9ff;border:1px solid #e8e5ff;border-radius:10px;font-size:11px;color:#4c1d95;font-weight:500;}
+
+/* ── Predicted Performance Card ── */
+.pred-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.pred-metric{background:#f9fafb;border-radius:10px;padding:10px 12px;}
+.pred-metric .pm-label{font-size:10px;color:#9ca3af;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px;}
+.pred-metric .pm-range{font-size:15px;font-weight:700;color:#1a1a2e;}
+.pred-metric .pm-sub{font-size:10px;color:#9ca3af;margin-top:2px;}
+.pred-bar-wrap{background:#f3f4f6;border-radius:99px;height:5px;margin-top:6px;overflow:hidden;}
+.pred-bar{height:5px;border-radius:99px;background:linear-gradient(90deg,#7c3aed,#4f46e5);}
+.resonance-meter{display:flex;gap:3px;margin-top:6px;}
+.meter-dot{width:20px;height:6px;border-radius:3px;background:#f3f4f6;}
+.meter-dot.filled{background:linear-gradient(90deg,#7c3aed,#4f46e5);}
+.pred-headline{background:#faf9ff;border:1px solid #e8e5ff;border-radius:10px;padding:10px 12px;font-size:12px;color:#4c1d95;line-height:1.6;font-style:italic;}
+.funnel-weak{display:flex;align-items:flex-start;gap:8px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:9px 11px;font-size:11px;color:#92400e;line-height:1.5;margin-top:8px;}
+
+/* ── Results (existing) ── */
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:11px;}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:600;}
+.bp{background:#f5f3ff;color:#6d28d9;}.bb{background:#eff6ff;color:#1d4ed8;}
+.bpk{background:#fdf2f8;color:#9d174d;}.ba{background:#fffbeb;color:#92400e;}
+.bg{background:#f0fdf4;color:#166534;}.br{background:#fef2f2;color:#991b1b;}
+.bt{background:#f0fdfa;color:#065f46;}.bgy{background:#f3f4f6;color:#4b5563;}
+.score-track{height:10px;border-radius:99px;background:#f3f4f6;overflow:hidden;margin:8px 0;}
+.score-fill{height:10px;border-radius:99px;transition:width 1.3s cubic-bezier(.16,1,.3,1);}
+.insight-box{background:linear-gradient(135deg,#f5f3ff,#eff6ff);border:1px solid #ddd6fe;border-radius:14px;padding:13px 15px;margin-bottom:11px;}
+.next-box{background:linear-gradient(135deg,#f0fdf4,#ecfdf5);border:1px solid #bbf7d0;border-radius:14px;padding:13px 15px;margin-bottom:11px;}
+.box-header{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
+.box-icon{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+.fatigue-low{background:#f0fdf4;border:1px solid #bbf7d0;}
+.fatigue-med{background:#fffbeb;border:1px solid #fde68a;}
+.fatigue-high{background:#fef2f2;border:1px solid #fecaca;}
+.stat{background:#f9fafb;border-radius:10px;padding:9px 11px;}
+.stat-label{font-size:10px;color:#9ca3af;font-weight:500;}
+.stat-val{font-size:13px;font-weight:700;color:#1a1a2e;margin-top:2px;}
+.mode-icon{font-size:10px;padding:2px 7px;border-radius:99px;}
+.mode-user{background:#f5f3ff;color:#7c3aed;}
+.mode-infer{background:#f3f4f6;color:#9ca3af;}
+.corr-info{background:#f9fafb;border-radius:10px;padding:10px 12px;font-size:11px;color:#6b7280;line-height:1.6;margin-bottom:13px;}
+.corr-row{padding:11px 0;border-bottom:1px solid #f3f4f6;}
+.corr-row:last-child{border-bottom:none;padding-bottom:0;}
+.corr-row:first-child{padding-top:0;}
+.metric-row{display:flex;align-items:flex-start;gap:8px;margin-top:5px;}
+.metric-key{font-size:10px;font-weight:700;color:#9ca3af;width:30px;flex-shrink:0;padding-top:1px;}
+.metric-desc{font-size:11px;color:#6b7280;flex:1;line-height:1.5;}
+.metric-tag{font-size:10px;font-weight:600;padding:2px 8px;border-radius:99px;flex-shrink:0;white-space:nowrap;}
+.tag-ok{background:#f0fdf4;color:#166534;}.tag-up{background:#f0fdfa;color:#065f46;}
+.tag-warn{background:#fffbeb;color:#92400e;}.tag-miss{background:#fef2f2;color:#991b1b;}
+.tag-neu{background:#f3f4f6;color:#6b7280;}
+.dir-up{color:#059669;font-weight:600;}.dir-dn{color:#dc2626;font-weight:600;}.dir-neu{color:#9ca3af;}
+.tier-pill{flex:1;background:#f9fafb;border:1.5px solid #e5e7eb;border-radius:10px;padding:6px;text-align:center;}
+.no-corr-nudge{background:#f9fafb;border:1px dashed #e5e7eb;border-radius:12px;padding:13px 15px;display:flex;align-items:flex-start;gap:9px;margin-bottom:11px;}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:44px 24px;min-height:400px;}
+.empty-icon{width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg,#f5f3ff,#eff6ff);display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:14px;}
+.loading{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:400px;gap:14px;}
+.spinner{width:36px;height:36px;border:3px solid #f3f4f6;border-top-color:#7c3aed;border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ── Compare Mode ── */
+#compare-section{display:none;}
+.compare-intro{background:#f5f3ff;border:1px solid #e8e5ff;border-radius:14px;padding:13px 16px;font-size:12px;color:#4c1d95;line-height:1.6;margin-bottom:16px;display:flex;gap:8px;align-items:flex-start;}
+.compare-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px;}
+@media(max-width:700px){.compare-grid{grid-template-columns:1fr;}}
+.compare-slot{background:#fff;border:1px solid #e8e5ff;border-radius:14px;padding:14px;position:relative;transition:all .2s;}
+.compare-slot.has-winner{border-color:#7c3aed;box-shadow:0 0 0 3px #f5f3ff;}
+.slot-num{font-size:10px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:.04em;margin-bottom:9px;}
+.slot-drop{border:2px dashed #ddd6fe;border-radius:10px;padding:20px 12px;text-align:center;cursor:pointer;background:#faf9ff;transition:all .15s;min-height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;}
+.slot-drop:hover,.slot-drop.over{border-color:#7c3aed;background:#f5f3ff;}
+.slot-drop p{font-size:11px;color:#6b7280;}
+.slot-preview{width:100%;height:110px;object-fit:cover;border-radius:8px;display:none;margin-bottom:8px;}
+.slot-analysis{display:none;}
+.slot-badge{font-size:10px;font-weight:600;padding:3px 9px;border-radius:99px;display:inline-block;margin-bottom:6px;}
+.slot-attr-row{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;}
+.slot-diag{font-size:11px;color:#6b7280;line-height:1.5;border-top:1px solid #f3f4f6;padding-top:8px;margin-top:4px;}
+.score-mini{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+.score-mini-num{font-size:18px;font-weight:800;}
+.score-mini-bar{flex:1;height:5px;background:#f3f4f6;border-radius:99px;overflow:hidden;}
+.score-mini-fill{height:5px;border-radius:99px;transition:width 1s ease;}
+.slot-scanning{display:none;flex-direction:column;align-items:center;gap:6px;padding:16px;text-align:center;}
+.slot-scanning .mini-spinner{width:24px;height:24px;border:2px solid #f3f4f6;border-top-color:#7c3aed;border-radius:50%;animation:spin .8s linear infinite;}
+.winner-card{background:linear-gradient(135deg,#7c3aed,#4f46e5);border-radius:16px;padding:18px 20px;color:#fff;margin-bottom:14px;}
+.winner-top{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.winner-crown{font-size:22px;}
+.winner-title{font-size:15px;font-weight:700;}
+.winner-sub{font-size:11px;opacity:.8;}
+.winner-reasons{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;}
+@media(max-width:700px){.winner-reasons{grid-template-columns:1fr;}}
+.winner-reason{background:rgba(255,255,255,.15);border-radius:10px;padding:9px 11px;}
+.winner-reason .wr-label{font-size:10px;opacity:.7;margin-bottom:3px;}
+.winner-reason .wr-val{font-size:12px;font-weight:600;}
+.compare-table{background:#fff;border:1px solid #e8e5ff;border-radius:14px;overflow:hidden;margin-bottom:12px;}
+.ct-header{display:grid;padding:10px 14px;background:#f9f8ff;border-bottom:1px solid #e8e5ff;font-size:10px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;}
+.ct-row{display:grid;padding:9px 14px;border-bottom:1px solid #f5f4ff;align-items:center;font-size:12px;}
+.ct-row:last-child{border-bottom:none;}
+.ct-row:nth-child(even){background:#faf9ff;}
+.ct-metric{color:#6b7280;font-weight:500;}
+.ct-val{font-weight:600;color:#1a1a2e;}
+.ct-best{color:#7c3aed;font-weight:700;}
+.add-slot-btn{border:2px dashed #ddd6fe;border-radius:14px;padding:20px;text-align:center;cursor:pointer;background:#faf9ff;color:#9ca3af;font-size:12px;font-weight:600;transition:all .15s;width:100%;}
+.add-slot-btn:hover{border-color:#7c3aed;color:#7c3aed;background:#f5f3ff;}
+.analyze-all-btn{width:100%;padding:13px;border-radius:12px;border:none;background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:16px;font-family:inherit;transition:all .15s;box-shadow:0 4px 14px #7c3aed30;}
+.analyze-all-btn:hover{box-shadow:0 6px 20px #7c3aed40;transform:translateY(-1px);}
+.analyze-all-btn:disabled{background:#e5e7eb;color:#9ca3af;cursor:not-allowed;box-shadow:none;transform:none;}
+
+/* ── Settings Panel ── */
+.settings-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border:1.5px solid #e5e7eb;border-radius:10px;background:#fff;color:#6b7280;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;font-family:inherit;}
+.settings-btn:hover,.settings-btn.active{border-color:#c4b5fd;color:#7c3aed;background:#f5f3ff;}
+#settings-panel{margin-bottom:10px;display:none;}
+.sett-grid{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;}
+.sett-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#f9fafb;border:1px solid #f3f4f6;border-radius:10px;flex-wrap:wrap;}
+.sett-label{font-size:11px;font-weight:700;color:#1a1a2e;min-width:120px;flex-shrink:0;}
+.sett-sub{font-size:10px;color:#9ca3af;}
+.key-wrap{display:flex;align-items:center;gap:5px;flex:1;min-width:180px;}
+.key-input{flex:1;border:1.5px solid #e5e7eb;border-radius:8px;padding:7px 10px;font-size:12px;font-family:monospace;color:#1a1a2e;background:#fff;transition:all .15s;}
+.key-input:focus{outline:none;border-color:#7c3aed;box-shadow:0 0 0 3px #f5f3ff;}
+.key-input::placeholder{color:#d1d5db;font-family:'Inter',sans-serif;}
+.key-vis{border:1.5px solid #e5e7eb;border-radius:7px;padding:6px 8px;background:#fff;cursor:pointer;font-size:11px;color:#9ca3af;transition:all .15s;}
+.key-vis:hover{border-color:#c4b5fd;color:#7c3aed;}
+.key-link{font-size:10px;font-weight:600;color:#7c3aed;text-decoration:none;white-space:nowrap;padding:5px 9px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:7px;}
+.key-status{font-size:10px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap;flex-shrink:0;}
+.ks-ok{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;}
+.ks-miss{background:#f9fafb;color:#9ca3af;border:1px solid #e5e7eb;}
+.save-btn{width:100%;padding:10px;border-radius:10px;border:none;background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s;}
+.save-btn:hover{box-shadow:0 4px 14px #7c3aed30;transform:translateY(-1px);}
+/* ── AI Error Card ── */
+#ai-error{display:none;margin-top:8px;}
+.ai-err-card{background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:10px 12px;display:flex;align-items:flex-start;gap:9px;}
+.demo-fb-btn{margin-top:7px;font-size:11px;color:#7c3aed;background:#f5f3ff;border:1px solid #ddd6fe;padding:5px 12px;border-radius:8px;cursor:pointer;font-family:inherit;font-weight:600;width:100%;}
+/* ── Video Preview ── */
+#preview-video{width:100%;max-height:180px;border-radius:10px;display:none;background:#000;}
+.ftype-badge{position:absolute;top:6px;left:6px;font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;display:none;}
+.ftype-img{background:#f5f3ff;color:#7c3aed;border:1px solid #ddd6fe;}
+.ftype-vid{background:#fef9c3;color:#854d0e;border:1px solid #fde68a;}
+/* ── Confidence ── */
+.conf-pill{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:600;padding:2px 8px;border-radius:99px;margin-left:6px;}
+.cp-hi{background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;}
+.cp-med{background:#fffbeb;color:#92400e;border:1px solid #fde68a;}
+.cp-lo{background:#fef2f2;color:#991b1b;border:1px solid #fecaca;}
+/* ── Scan sub-text ── */
+.scan-sub{font-size:10px;color:#c4b5fd;text-align:center;margin-top:3px;padding:0 8px;line-height:1.4;}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ── Header ── -->
+<div class="header">
+  <div class="header-left">
+    <div class="logo">✦</div>
+    <div>
+      <div class="h-title">Creative Performance Analyzer <span style="font-size:10px;background:#f5f3ff;color:#7c3aed;border:1px solid #ddd6fe;padding:1px 7px;border-radius:99px;font-weight:700;vertical-align:middle;">AI Edition</span></div>
+      <div class="h-sub">AI creative analysis · Pattern correlations · Performance prediction</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btn-single" onclick="switchMode('single')">◉ Single Analysis</button>
+      <button class="mode-btn" id="btn-compare" onclick="switchMode('compare')">⊞ Compare Mode</button>
+    </div>
+    <button class="settings-btn" id="settings-toggle-btn" onclick="toggleSettings()">⚙ API Keys</button>
+    <span class="proto-badge" id="live-badge"><span class="proto-dot"></span>Live AI · v3.0</span>
+  </div>
+</div>
+
+<!-- ── Settings Panel ── -->
+<div id="settings-panel">
+  <div class="card">
+    <div class="card-title">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      API Configuration
+      <span class="opt">keys stored locally in your browser — never sent anywhere except the respective APIs</span>
+    </div>
+    <div class="sett-grid">
+      <div class="sett-row">
+        <div><div class="sett-label">🤖 OpenAI API Key</div><div class="sett-sub">GPT-4o Vision — image analysis</div></div>
+        <div class="key-wrap">
+          <input type="password" class="key-input" id="openai-key-inp" placeholder="sk-proj-…"/>
+          <button class="key-vis" onclick="toggleKeyVis('openai-key-inp',this)">👁</button>
+        </div>
+        <span class="key-status ks-miss" id="openai-key-status">Not set</span>
+        <a class="key-link" href="https://platform.openai.com/api-keys" target="_blank">Get key →</a>
+      </div>
+      <div class="sett-row">
+        <div><div class="sett-label">🎬 Gemini API Key</div><div class="sett-sub">Gemini 1.5 Flash — video analysis</div></div>
+        <div class="key-wrap">
+          <input type="password" class="key-input" id="gemini-key-inp" placeholder="AIza…"/>
+          <button class="key-vis" onclick="toggleKeyVis('gemini-key-inp',this)">👁</button>
+        </div>
+        <span class="key-status ks-miss" id="gemini-key-status">Not set</span>
+        <a class="key-link" href="https://aistudio.google.com/app/apikey" target="_blank">Get free key →</a>
+      </div>
+    </div>
+    <button class="save-btn" onclick="saveKeys()">Save API keys</button>
+  </div>
+</div>
+
+<div class="banner">
+  <span style="font-size:15px;flex-shrink:0;">✦</span>
+  <span><strong>Production AI:</strong> Upload an ad creative — <strong>GPT-4o Vision</strong> reads your actual image and classifies hook type, CTA, emotional trigger, and style. Upload a <strong>short video</strong> and <strong>Gemini 1.5 Flash</strong> watches it natively. Add performance metrics to unlock pattern correlations and winning score. Add your API keys via <strong>⚙ API Keys</strong> above.</span>
+</div>
+
+<!-- ── SINGLE MODE ── -->
+<div id="single-section">
+  <div class="cols">
+
+    <!-- LEFT PANEL -->
+    <div>
+
+      <!-- Image Upload -->
+      <div class="card">
+        <div class="card-title">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          Ad creative
+          <span class="opt">upload for AI analysis</span>
+        </div>
+        <div class="img-wrap">
+          <img id="preview-img" alt="creative"/>
+          <video id="preview-video" muted playsinline></video>
+          <div class="ftype-badge" id="ftype-badge"></div>
+          <div id="scan-overlay" class="scan-overlay" style="display:none;">
+            <div class="scan-line"></div>
+            <div class="scan-text">🤖 Analyzing creative…</div>
+            <div class="scan-sub" id="scan-sub"></div>
+          </div>
+          <button id="remove-img-btn" class="remove-btn" style="display:none;" onclick="removeImage()">✕</button>
+          <div id="dropzone" class="dropzone">
+            <div style="font-size:26px;margin-bottom:4px;">⬆</div>
+            <p>Drop your ad creative or click to upload</p>
+            <small>Images (PNG · JPG · WebP) or short videos (MP4 · MOV · WebM)</small>
+          </div>
+          <input id="file-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp,video/mp4,video/quicktime,video/webm" style="display:none;"/>
+        </div>
+        <div id="ai-error"></div>
+      </div>
+
+      <!-- AI Creative Diagnosis -->
+      <div class="card" id="ai-diag-card" style="display:none;">
+        <div class="card-title">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          AI Creative Diagnosis
+          <span class="ai-tag" id="ai-diag-tag">🤖 AI Detected</span>
+        </div>
+        <div id="ai-audience" style="margin-bottom:11px;"></div>
+        <div class="diag-grid" id="ai-diag-grid"></div>
+        <div id="ai-headline" class="pred-headline"></div>
+      </div>
+
+      <!-- Creative Attributes -->
+      <div class="card">
+        <div class="card-title">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+          Creative attributes
+          <span class="opt" id="attrs-opt">select or upload image</span>
+        </div>
+
+        <div class="attr-section">
+          <div class="attr-header">
+            <div class="attr-label">Hook type</div>
+            <span id="src-hook" class="source-label" style="display:none;"></span>
+          </div>
+          <div class="attr-pills" data-group="hook">
+            <button class="apill" data-val="Curiosity">Curiosity</button>
+            <button class="apill" data-val="Pain Point">Pain Point</button>
+            <button class="apill" data-val="Transformation">Transformation</button>
+            <button class="apill" data-val="Social Proof">Social Proof</button>
+            <button class="apill" data-val="Urgency">Urgency</button>
+            <button class="apill" data-val="Educational">Educational</button>
+            <button class="apill" data-val="Emotional">Emotional</button>
+          </div>
+        </div>
+
+        <div class="attr-section">
+          <div class="attr-header">
+            <div class="attr-label">CTA type</div>
+            <span id="src-cta" class="source-label" style="display:none;"></span>
+          </div>
+          <div class="attr-pills" data-group="cta">
+            <button class="apill" data-val="Direct">Direct</button>
+            <button class="apill" data-val="Benefit-based">Benefit-based</button>
+            <button class="apill" data-val="Soft">Soft</button>
+            <button class="apill" data-val="Urgency-based">Urgency-based</button>
+            <button class="apill" data-val="Unclear">Unclear</button>
+          </div>
+        </div>
+
+        <div class="attr-section">
+          <div class="attr-header">
+            <div class="attr-label">Emotional trigger</div>
+            <span id="src-emo" class="source-label" style="display:none;"></span>
+          </div>
+          <div class="attr-pills" data-group="emo">
+            <button class="apill" data-val="Aspiration">Aspiration</button>
+            <button class="apill" data-val="Curiosity">Curiosity</button>
+            <button class="apill" data-val="Trust">Trust</button>
+            <button class="apill" data-val="Convenience">Convenience</button>
+            <button class="apill" data-val="Fear">Fear</button>
+            <button class="apill" data-val="Status">Status</button>
+            <button class="apill" data-val="Self-improvement">Self-improvement</button>
+          </div>
+        </div>
+
+        <div class="attr-section">
+          <div class="attr-header">
+            <div class="attr-label">Creative style</div>
+            <span id="src-style" class="source-label" style="display:none;"></span>
+          </div>
+          <div class="attr-pills" data-group="style">
+            <button class="apill" data-val="UGC">UGC</button>
+            <button class="apill" data-val="Testimonial">Testimonial</button>
+            <button class="apill" data-val="Before/After">Before/After</button>
+            <button class="apill" data-val="Polished brand">Polished brand</button>
+            <button class="apill" data-val="Explainer">Explainer</button>
+            <button class="apill" data-val="Static ad">Static ad</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Metrics -->
+      <div class="card">
+        <div class="card-title" style="justify-content:space-between;">
+          <span style="display:flex;align-items:center;gap:7px;">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            Performance metrics
+          </span>
+          <button id="sample-btn" class="sample-btn">▶ Sample data</button>
+        </div>
+        <div>
+          <div style="font-size:10px;font-weight:600;color:#6b7280;margin-bottom:5px;">Platform</div>
+          <div class="platform-row">
+            <button class="plat-btn active" data-plat="TikTok">TikTok</button>
+            <button class="plat-btn" data-plat="Facebook">Facebook</button>
+            <button class="plat-btn" data-plat="Instagram">Instagram</button>
+          </div>
+        </div>
+        <div class="metrics-grid">
+          <div class="field"><label>CTR (%)</label><div class="input-wrap"><input type="number" id="m-ctr" placeholder="2.34" step="0.01"/></div></div>
+          <div class="field"><label>CPC ($)</label><div class="input-wrap"><span class="input-unit">$</span><input type="number" id="m-cpc" class="has-unit" placeholder="0.87" step="0.01"/></div></div>
+          <div class="field"><label>CVR (%)</label><div class="input-wrap"><input type="number" id="m-cvr" placeholder="3.2" step="0.01"/></div></div>
+          <div class="field"><label>CPA ($)</label><div class="input-wrap"><span class="input-unit">$</span><input type="number" id="m-cpa" class="has-unit" placeholder="27.19" step="0.01"/></div></div>
+          <div class="field"><label>Spend ($)</label><div class="input-wrap"><span class="input-unit">$</span><input type="number" id="m-spend" class="has-unit" placeholder="842"/></div></div>
+          <div class="field"><label>Impressions</label><div class="input-wrap"><input type="number" id="m-impr" placeholder="124500"/></div></div>
+          <div class="field"><label>Clicks</label><div class="input-wrap"><input type="number" id="m-clks" placeholder="2915"/></div></div>
+          <div class="field"><label>Conversions</label><div class="input-wrap"><input type="number" id="m-convs" placeholder="93"/></div></div>
+        </div>
+        <button id="analyze-btn" class="analyze-btn" disabled>
+          <span>✦</span><span id="btn-label">Analyze creative</span>
+        </button>
+        <div id="form-hint" class="hint">Enter CTR, CVR and Impressions — or upload an image for AI prediction</div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div id="results-panel">
+      <div id="empty-state" class="card empty-state">
+        <div class="empty-icon">📊</div>
+        <div style="font-size:17px;font-weight:700;color:#1a1a2e;margin-bottom:8px;">Ready to analyze</div>
+        <div style="font-size:12px;color:#6b7280;max-width:280px;line-height:1.7;">
+          <strong style="color:#7c3aed;">Upload an image</strong> for instant AI creative diagnosis,
+          or enter metrics for full performance analysis.
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%;max-width:300px;margin-top:20px;">
+          <div class="stat"><div class="stat-label">AI diagnosis</div><div style="width:65%;height:3px;background:#e5e7eb;border-radius:2px;margin-top:7px;"></div></div>
+          <div class="stat"><div class="stat-label">Predicted CTR</div><div style="width:50%;height:3px;background:#e5e7eb;border-radius:2px;margin-top:7px;"></div></div>
+          <div class="stat"><div class="stat-label">Pattern correlations</div><div style="width:40%;height:3px;background:#e5e7eb;border-radius:2px;margin-top:7px;"></div></div>
+          <div class="stat"><div class="stat-label">Winning score</div><div style="width:70%;height:3px;background:#e5e7eb;border-radius:2px;margin-top:7px;"></div></div>
+        </div>
+      </div>
+      <div id="loading-state" class="card loading" style="display:none;">
+        <div class="spinner"></div>
+        <div style="font-size:13px;color:#6b7280;font-weight:500;">Analyzing creative patterns…</div>
+        <div style="font-size:11px;color:#9ca3af;">Benchmarking against platform averages</div>
+      </div>
+      <div id="analysis-results" style="display:none;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── COMPARE MODE ── -->
+<div id="compare-section">
+  <div class="compare-intro">
+    <span style="font-size:16px;flex-shrink:0;">⊞</span>
+    <span><strong>Compare Mode:</strong> Upload 2–4 ad creatives. The AI engine analyzes each one and produces a side-by-side comparison — hook strength, CTA clarity, audience fit, and fatigue risk — then recommends the likely winner and explains why.</span>
+  </div>
+  <div class="compare-grid" id="compare-grid"></div>
+  <button id="add-slot-btn" class="add-slot-btn" onclick="addCompareSlot()" style="margin-bottom:12px;">+ Add creative (up to 4)</button>
+  <button class="analyze-all-btn" id="analyze-all-btn" disabled onclick="analyzeAllCreatives()">
+    🤖 Analyze all creatives
+  </button>
+  <div id="compare-results" style="display:none;"></div>
+</div>
+
+</div><!-- /app -->
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+const state = {
+  platform: 'TikTok',
+  attrs: { hook: null, cta: null, emo: null, style: null },
+  attrSource: { hook: null, cta: null, emo: null, style: null },
+  hasImage: false,
+  fileType: null,    // 'image' | 'video'
+  pendingFile: null, // stored for rate-limit retry
+  aiProfile: null,
+  apiSource: null,   // 'GPT-4o' | 'Gemini' | 'Demo'
+  mode: 'single',
+  compareSlots: [],
+  uploadCounter: 0
+};
+
+// ─── Demo-mode fallback profiles (used ONLY when user hits "Use demo mode" after an API error) ───
+const AI_PROFILES = {
+  TikTok: [
+    {
+      hook:'Curiosity', cta:'Soft', emo:'Aspiration', style:'UGC',
+      audience:'Gen Z & Millennials 18–28 · trend-conscious · mobile-first',
+      strengths:['Native TikTok framing — doesn\'t register as an ad to the algorithm or the viewer','Strong first-frame contrast stops mid-scroll without relying on text','Authentic creator presence builds trust faster than any brand asset'],
+      weaknesses:['CTA appears only in final 2 seconds — misses viewers who drop at 70%','Text overlay directly competes with face, reducing emotional connection','Hook question lacks a specific tension point — too broad for niche audiences'],
+      improvements:['Move CTA card to 50% mark — capture high-intent mid-video dropoffs','Use lower-third caption instead of centred overlay to free the face','Sharpen hook: replace generic question with a specific, relatable scenario'],
+      predictedCTR:{min:1.9,max:3.2}, predictedCVR:{min:2.2,max:3.8},
+      fatigue:'Medium', resonance:4,
+      funnelWeakness:'Post-click landing page message match — curiosity clicks often don\'t carry buyer intent',
+      headline:'"Strong hook, late CTA — high CTR likely, but CVR will need work post-click."'
+    },
+    {
+      hook:'Educational', cta:'Benefit-based', emo:'Self-improvement', style:'Explainer',
+      audience:'Millennials 24–36 · productivity & self-development · high purchase intent',
+      strengths:['Value proposition clear within first 3 seconds — no wasted attention','Screen recording adds specificity that generic visuals can\'t replicate','Benefit-first framing pre-qualifies buyer intent before the click'],
+      weaknesses:['Pacing too slow for TikTok — attention loss typically begins at second 7–8','No social proof element — cold traffic needs at least one credibility signal','Visual presentation is clean but bland — low pattern interrupt in a crowded feed'],
+      improvements:['Compress intro to 1.5 seconds — cut to the "wow" moment immediately','Add one social proof overlay: "Used by 12,000+ teams" — 3 words, big impact','Consider a split-screen showing before/after workflow side-by-side'],
+      predictedCTR:{min:0.8,max:1.5}, predictedCVR:{min:4.8,max:7.5},
+      fatigue:'Low', resonance:3,
+      funnelWeakness:'Top-of-funnel attention — CTR below TikTok norm is expected and healthy for this hook type',
+      headline:'"Sleeper performer — low CTR is by design. High-intent traffic converts exceptionally well."'
+    }
+  ],
+  Facebook: [
+    {
+      hook:'Pain Point', cta:'Direct', emo:'Convenience', style:'Static ad',
+      audience:'Adults 28–45 · homeowners · mid-to-upper income · research-driven',
+      strengths:['Problem-first headline creates immediate relevance for the target audience','Visual hierarchy is clean — eye path flows naturally to headline then CTA button','High contrast color palette creates stopping power in a text-heavy news feed'],
+      weaknesses:['Body text volume exceeds Facebook\'s 20% text guideline — reduces reach in auction','No human face — misses the single strongest trust-building element in paid social','CTA button color is too close to background — invisible on mobile screens at a glance'],
+      improvements:['Remove 2 of 4 body text lines — the headline alone should carry the message','Test a version where a customer face replaces the product shot as primary visual','Increase CTA button contrast by 40% — try white text on deep purple or dark navy'],
+      predictedCTR:{min:0.6,max:1.2}, predictedCVR:{min:1.8,max:3.0},
+      fatigue:'High', resonance:2,
+      funnelWeakness:'Static format attention decay at scale — performance will degrade rapidly past 100K impressions',
+      headline:'"Clear message limited by format. Static ads on Facebook need exceptional creative to break through."'
+    },
+    {
+      hook:'Social Proof', cta:'Benefit-based', emo:'Trust', style:'Testimonial',
+      audience:'Women 30–50 · health-conscious · research-driven purchase behavior',
+      strengths:['Specific result ("lost 12kg in 8 weeks") builds credibility that generic claims cannot','Customer quote is positioned above product claim — correct trust-first hierarchy','Clean layout keeps visual noise low and lets the proof do the work'],
+      weaknesses:['Subject photo reads as stock — perceived authenticity drops significantly on cold traffic','Brand logo positioned too prominently — shifts perception from customer story to brand ad','No scarcity or urgency signal — high-consideration audience may postpone the decision'],
+      improvements:['Replace stock photo with real customer image — even lower quality outperforms stock','Reduce logo size by 60% and move to footer — the customer voice should lead','Add a soft time anchor: "Offer available until Sunday" to create gentle urgency'],
+      predictedCTR:{min:1.0,max:1.8}, predictedCVR:{min:3.0,max:5.2},
+      fatigue:'Low', resonance:4,
+      funnelWeakness:'Cold traffic authenticity perception — stock photo undermines the credibility the copy builds',
+      headline:'"High conversion potential. The trust signals are working — fix the photo and this scales."'
+    }
+  ],
+  Instagram: [
+    {
+      hook:'Transformation', cta:'Soft', emo:'Aspiration', style:'Before/After',
+      audience:'Women 22–38 · fitness & lifestyle · visual-first · aspirational buyers',
+      strengths:['Dramatic visual contrast achieves immediate scroll-stopping without any text','Aspirational outcome is understood in under a second — no cognitive load on the viewer','Production quality and lighting signal brand premium, reducing skepticism'],
+      weaknesses:['CTA "Learn More" is too vague — doesn\'t specify the transformation mechanism or timeframe','No timeline shown — result feels unverifiable and potentially misleading to skeptical viewers','Before image underexposed — reduces the contrast effect that is the entire point of this format'],
+      improvements:['Replace "Learn More" with something specific: "See the 8-week plan" or "Get the protocol"','Add a timestamp overlay: "Week 1 → Week 8" to make the result verifiable and believable','Brighten before image — the before/after contrast IS the creative, maximise it'],
+      predictedCTR:{min:1.5,max:2.7}, predictedCVR:{min:1.0,max:2.2},
+      fatigue:'Medium', resonance:4,
+      funnelWeakness:'CTA clarity — the visual hook attracts clicks that don\'t carry buyer intent. Soft CTA compounds this.',
+      headline:'"Visual impact is exceptional. The CTA is the conversion killer — one word change could double CVR."'
+    },
+    {
+      hook:'Emotional', cta:'Benefit-based', emo:'Status', style:'Polished brand',
+      audience:'Affluent Millennials 28–42 · brand-conscious · lifestyle and identity-driven',
+      strengths:['High production value signals brand premium and pre-handles skepticism from luxury audiences','Aspirational lifestyle context sells identity, not just product — aligns with Instagram\'s core psychology','Color grading and composition are consistent with premium brand visual language'],
+      weaknesses:['Emotional arc peaks at second 15 — too slow for paid social feed behavior','No direct product interaction shown until final frame — product is the hero, don\'t hide it','Key benefit is communicated in caption — captions are read by fewer than 20% of feed viewers'],
+      improvements:['Show product in use by second 5 — give viewers something to anchor desire to','Add a single benefit line overlay at the 8-second mark: one claim, no more','Create a dedicated 6-second cut for Story and Reels placement with upfront product focus'],
+      predictedCTR:{min:0.7,max:1.4}, predictedCVR:{min:2.6,max:4.4},
+      fatigue:'Low', resonance:3,
+      funnelWeakness:'Top-of-funnel attention — polished brand format struggles with cold traffic on Instagram feed',
+      headline:'"Premium feel works perfectly mid-funnel. Too slow to break through at cold traffic scale."'
+    }
+  ]
+};
+
+// ─── Existing CORR data (preserved in full) ───────────────────────────────────
+const CORR={hook:{'Curiosity':{ctr:{dir:'up',range:'+20–40% vs benchmark',mech:'Curiosity-gap hooks withhold resolution, creating an open loop the brain is compelled to close by clicking.'},cvr:{dir:'mod',range:'1.5–3% typical',mech:'Click intent from curiosity ≠ buyer intent — expect exploratory clicks that don\'t always convert.'},cpa:{dir:'mod',range:'moderate efficiency',mech:'CPA efficiency depends on how well the landing page delivers the resolution promised by the hook.'},fat:{days:'10–14 days',why:'The open-loop mechanism stays fresh — audiences keep clicking to "find out" until the reveal is overexposed.'}},'Pain Point':{ctr:{dir:'up',range:'+15–30% vs benchmark',mech:'Audience is already problem-aware — the hook resonates because it names something they\'re actively experiencing.'},cvr:{dir:'up',range:'2.5–5% typical',mech:'Problem-aware audiences convert at higher rates — the solution is what they\'ve been searching for.'},cpa:{dir:'down',range:'-10–20% efficiency gain',mech:'Qualified intent pre-screens casual clickers — spend is concentrated on motivated buyers.'},fat:{days:'12–18 days',why:'Problem awareness is persistent; audiences don\'t become desensitized to their own pain point quickly.'}},'Transformation':{ctr:{dir:'mod',range:'+10–20% vs benchmark',mech:'Before/after contrast creates visual tension that stops the scroll, though not as dramatically as curiosity hooks.'},cvr:{dir:'up',range:'3–6% typical',mech:'Transformation narrative creates strong aspirational intent that carries all the way through the funnel.'},cpa:{dir:'down',range:'-15–25% efficiency gain',mech:'High-intent transformation traffic self-selects — people who click genuinely want the outcome shown.'},fat:{days:'14–21 days',why:'Visual contrast maintains stopping power longer than text-based hooks.'}},'Social Proof':{ctr:{dir:'mod',range:'+5–15% vs benchmark',mech:'Social proof attracts trust-qualified attention — lower volume but significantly higher quality clicks.'},cvr:{dir:'up',range:'+25% above average',mech:'Third-party validation pre-handles objections before the user even reaches the landing page.'},cpa:{dir:'down',range:'-20–30% efficiency gain',mech:'Trust-qualified traffic has dramatically lower hesitation at checkout.'},fat:{days:'18–28 days',why:'Trust-based content has the longest freshness runway.'}},'Urgency':{ctr:{dir:'up',range:'+15–35% short-term',mech:'Urgency creates an immediate FOMO spike — high attention but concentrated into a very short window.'},cvr:{dir:'mod',range:'moderate, declines fast',mech:'Some urgency clicks are defensive rather than purchase-ready.'},cpa:{dir:'vol',range:'volatile',mech:'CPA is efficient when genuine; spikes sharply when audiences perceive urgency as manufactured.'},fat:{days:'5–8 days',why:'Urgency is the fastest-fatiguing hook type.'}},'Educational':{ctr:{dir:'down',range:'-5–15% vs benchmark',mech:'Educational hooks attract a narrower, intent-qualified audience — lower CTR volume but much higher quality.'},cvr:{dir:'up',range:'4–8% typical',mech:'Pre-educated audiences arrive with objections already handled — highest CVR of any hook type.'},cpa:{dir:'down',range:'-30–40% efficiency gain',mech:'Informed buyers require fewer touchpoints to convert.'},fat:{days:'21–35 days',why:'Educational content creates genuine value — audiences revisit and share.'}},'Emotional':{ctr:{dir:'up',range:'+10–25% vs benchmark',mech:'Emotional resonance creates strong scroll-stopping engagement.'},cvr:{dir:'mod',range:'varies with arc quality',mech:'CVR depends entirely on how well the emotional arc completes at the CTA moment.'},cpa:{dir:'mod',range:'moderate',mech:'CPA performance varies significantly based on emotional alignment between ad and offer.'},fat:{days:'10–16 days',why:'Emotional impact diminishes with repetition.'}}},cta:{'Direct':{ctr:{dir:'mod',range:'neutral to slight dip',mech:'Hard-sell language can feel aggressive, slightly reducing scroll-to-click rate on cold audiences.'},cvr:{dir:'up',range:'+35–50% vs soft CTA',mech:'Single, unambiguous action removes all decision hesitation.'},cpa:{dir:'down',range:'-15–25% efficiency gain',mech:'Direct CTAs attract self-selected buyers.'},fat:{days:'12–18 days',why:'CTA clarity maintains efficiency until the offer itself fatigues.'}},'Benefit-based':{ctr:{dir:'mod',range:'stable, qualified traffic',mech:'Outcome-first language drives steady qualified CTR rather than impulsive spikes.'},cvr:{dir:'up',range:'+20–30% vs generic',mech:'Value-led CTAs create ROI-motivated clicks.'},cpa:{dir:'down',range:'-10–20% efficiency gain',mech:'Self-qualified value buyers convert reliably and return.'},fat:{days:'14–22 days',why:'Benefit propositions maintain relevance as long as the value is genuine.'}},'Soft':{ctr:{dir:'up',range:'+10–20% vs direct',mech:'Non-threatening language reduces scroll friction and attracts curious explorers.'},cvr:{dir:'down',range:'-20–35% vs direct',mech:'Exploratory clicks from soft CTAs don\'t carry buyer intent.'},cpa:{dir:'up',range:'+20–40% vs direct',mech:'Lower conversion intent per click forces higher spend.'},fat:{days:'15–25 days',why:'Lower commitment asks sustain freshness longer.'}},'Urgency-based':{ctr:{dir:'up',range:'+10–20% initial spike',mech:'Deadline-driven language creates FOMO-triggered clicks.'},cvr:{dir:'up',range:'+15–30% short-term',mech:'Genuine urgency converts well initially but drops sharply.'},cpa:{dir:'vol',range:'volatile after day 3',mech:'CPA starts efficient then spikes as lower-intent users dominate.'},fat:{days:'5–8 days',why:'Urgency CTAs fatigue the fastest.'}},'Unclear':{ctr:{dir:'down',range:'-10–20% vs clear CTA',mech:'Ambiguous intent messaging reduces click confidence.'},cvr:{dir:'down',range:'-30–50% vs direct',mech:'Unclear CTAs leave users without a committed action — the single largest CVR leak.'},cpa:{dir:'up',range:'+40–70% vs direct',mech:'Combined CTR and CVR drag forces 2–3× the spend.'},fat:{days:'Unreliable',why:'Performance is already degraded by CTA confusion.'}}},emo:{'Aspiration':{ctr:{dir:'up',range:'+15–30% vs benchmark',mech:'Identity-aspiration content creates scroll-stopping recognition.'},cvr:{dir:'up',range:'2.5–4.5% typical',mech:'Aspiration → purchase is a well-documented psychological pathway.'},cpa:{dir:'mod',range:'moderate',mech:'CPA is moderate — aspirational audiences can window-shop.'},fat:{days:'12–18 days',why:'Aspirational content retains freshness well.'}},'Curiosity':{ctr:{dir:'up',range:'+25–45% vs benchmark',mech:'The brain physically cannot ignore an unresolved question.'},cvr:{dir:'down',range:'1–2.5% typical',mech:'Curiosity-driven clicks are exploration, not purchase, intent.'},cpa:{dir:'up',range:'+10–25% drag',mech:'High CTR can mask poor CPA.'},fat:{days:'10–14 days',why:'Repetition kills the open-loop effect.'}},'Trust':{ctr:{dir:'mod',range:'+5–12% vs benchmark',mech:'Trust messaging attracts deliberate, considered clickers.'},cvr:{dir:'up',range:'+30–45% vs fear-based',mech:'Trust is the #1 conversion driver.'},cpa:{dir:'down',range:'-25–35% efficiency gain',mech:'Trust-qualified traffic is the most CPA-efficient trigger.'},fat:{days:'20–30 days',why:'Trust-based content has exceptional longevity.'}},'Convenience':{ctr:{dir:'mod',range:'+8–15% vs benchmark',mech:'Efficiency-focused messaging attracts solution-seekers.'},cvr:{dir:'up',range:'+20–35% vs average',mech:'Low-friction promises directly reduce hesitation.'},cpa:{dir:'down',range:'-15–25% efficiency gain',mech:'Convenience-motivated buyers are decisive.'},fat:{days:'16–24 days',why:'Convenience value propositions stay relevant as long as the offer delivers.'}},'Fear':{ctr:{dir:'up',range:'+20–40% vs benchmark',mech:'Fear is one of the most powerful pattern-interrupt mechanisms.'},cvr:{dir:'mod',range:'moderate, intent-ambiguous',mech:'Fear creates action but also skepticism.'},cpa:{dir:'vol',range:'volatile',mech:'CPA depends on whether the offer resolves or amplifies the fear.'},fat:{days:'6–10 days',why:'Fear-based content desensitizes audiences quickly.'}},'Status':{ctr:{dir:'up',range:'+15–25% on visual platforms',mech:'Status messaging creates strong in-group identification.'},cvr:{dir:'mod',range:'moderate, selective',mech:'Status buyers are careful and selective.'},cpa:{dir:'up',range:'higher consideration CPA',mech:'Status-driven purchases involve longer decision times.'},fat:{days:'14–20 days',why:'Status content requires regular refresh to maintain premium positioning.'}},'Self-improvement':{ctr:{dir:'mod',range:'+10–20% vs benchmark',mech:'Self-improvement content attracts high-intent, goal-oriented audiences.'},cvr:{dir:'up',range:'3–6% typical',mech:'Goal-motivated buyers convert at high rates.'},cpa:{dir:'down',range:'-20–30% efficiency gain',mech:'Self-improvement audiences have pre-committed to investing.'},fat:{days:'18–28 days',why:'Improvement journeys sustain engagement over time.'}}},style:{'UGC':{ctr:{dir:'up',range:'+25–45% on social feeds',mech:'Native-feeling content achieves pattern interruption.'},cvr:{dir:'up',range:'2.5–5% typical',mech:'Peer-to-peer authenticity builds trust faster than any brand asset.'},cpa:{dir:'down',range:'-15–30% vs polished ads',mech:'UGC consistently delivers the best CPA on TikTok and Instagram.'},fat:{days:'10–16 days',why:'UGC needs regular fresh faces and scenarios to maintain the "organic" perception.'}},'Testimonial':{ctr:{dir:'mod',range:'+10–20% vs generic',mech:'Real customer stories create credibility signals.'},cvr:{dir:'up',range:'+30–45% vs brand ads',mech:'Third-party validation pre-handles objections at scale.'},cpa:{dir:'down',range:'-20–35% vs brand',mech:'Testimonials attract pre-convinced buyers.'},fat:{days:'16–24 days',why:'Authentic testimonials maintain freshness as long as the voice feels genuine.'}},'Before/After':{ctr:{dir:'up',range:'+20–40% vs benchmark',mech:'Visual contrast is one of the most powerful scroll-stopping mechanisms.'},cvr:{dir:'up',range:'3–6% typical',mech:'The transformation promise creates strong desire.'},cpa:{dir:'down',range:'-15–25% efficiency gain',mech:'High-intent transformation traffic converts efficiently.'},fat:{days:'10–16 days',why:'Contrast fatigue sets in once the audience has seen the reveal.'}},'Polished brand':{ctr:{dir:'down',range:'-10–20% vs native content',mech:'High production value is recognizable as an ad.'},cvr:{dir:'up',range:'+15–25% mid-funnel',mech:'Brand equity and production quality signal legitimacy.'},cpa:{dir:'mod',range:'moderate, funnel-dependent',mech:'Polished brand ads perform best mid-to-lower funnel.'},fat:{days:'21–35 days',why:'Production quality sustains freshness significantly longer.'}},'Explainer':{ctr:{dir:'down',range:'+5–15% vs entertainment',mech:'Explainers attract narrower, education-seeking audiences.'},cvr:{dir:'up',range:'4–7% typical',mech:'Pre-educated audiences arrive with every objection handled.'},cpa:{dir:'down',range:'-25–40% long-term',mech:'Explainer-educated buyers require fewer touchpoints.'},fat:{days:'20–30 days',why:'Educational content creates genuine audience value.'}},'Static ad':{ctr:{dir:'down',range:'-15–30% vs video/motion',mech:'Static assets compete poorly against motion content in modern feeds.'},cvr:{dir:'mod',range:'varies by funnel stage',mech:'Static ads convert well for retargeting but weak at cold traffic.'},cpa:{dir:'up',range:'+15–30% vs video',mech:'Lower CTR efficiency means higher spend to achieve the same volume.'},fat:{days:'7–12 days',why:'Static assets fatigue quickly at scale.'}}}};
+
+const BENCH={TikTok:1.5,Facebook:0.9,Instagram:1.1};
+const HOOK_BC={Curiosity:'bp','Pain Point':'br',Transformation:'bt','Social Proof':'bb',Urgency:'ba',Educational:'bb',Emotional:'bpk'};
+const EMO_BC={Aspiration:'bp',Curiosity:'bp',Trust:'bb',Convenience:'bt',Fear:'br',Status:'ba','Self-improvement':'bg'};
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+const gv=id=>parseFloat(document.getElementById(id).value)||0;
+const gi=id=>parseInt(document.getElementById(id).value)||0;
+const gs=id=>document.getElementById(id).value||'';
+function scoreColor(s){return s>=70?'#059669':s>=45?'#d97706':'#dc2626';}
+function scoreBarColor(s){return s>=70?'#10b981':s>=45?'#f59e0b':'#ef4444';}
+function scoreLabel(s){return s>=70?'Strong performer':s>=45?'Needs optimization':'Below benchmark';}
+
+// ─── API Key Management ───────────────────────────────────────────────────────
+function loadApiKeys() {
+  return {
+    openai: localStorage.getItem('cpa_openai_key') || '',
+    gemini: localStorage.getItem('cpa_gemini_key') || ''
+  };
+}
+function toggleSettings() {
+  const panel = document.getElementById('settings-panel');
+  const btn   = document.getElementById('settings-toggle-btn');
+  const show  = panel.style.display === 'none' || panel.style.display === '';
+  panel.style.display = show ? 'block' : 'none';
+  btn.classList.toggle('active', show);
+  if (show) {
+    const k = loadApiKeys();
+    document.getElementById('openai-key-inp').value = k.openai;
+    document.getElementById('gemini-key-inp').value = k.gemini;
+    updateKeyStatuses();
+  }
+}
+function saveKeys() {
+  const ok = document.getElementById('openai-key-inp').value.trim();
+  const gk = document.getElementById('gemini-key-inp').value.trim();
+  if (ok) localStorage.setItem('cpa_openai_key', ok);
+  if (gk) localStorage.setItem('cpa_gemini_key', gk);
+  updateKeyStatuses();
+  updateLiveBadge();
+  const btn = document.querySelector('.save-btn');
+  const orig = btn.textContent;
+  btn.textContent = '✓ Saved!';
+  setTimeout(() => { btn.textContent = orig; }, 2000);
+}
+function updateKeyStatuses() {
+  const k = loadApiKeys();
+  const os = document.getElementById('openai-key-status');
+  const gs = document.getElementById('gemini-key-status');
+  if (os) { os.textContent = k.openai ? '✓ Configured' : 'Not set'; os.className = 'key-status ' + (k.openai ? 'ks-ok' : 'ks-miss'); }
+  if (gs) { gs.textContent = k.gemini ? '✓ Configured' : 'Not set'; gs.className = 'key-status ' + (k.gemini ? 'ks-ok' : 'ks-miss'); }
+}
+function updateLiveBadge() {
+  const b = document.getElementById('live-badge');
+  if (!b) return;
+  const k = loadApiKeys();
+  const dot = '<span class="proto-dot"></span>';
+  if (k.openai && k.gemini) { b.innerHTML = dot + '⚡ Full AI · v3.0'; b.style.cssText='background:#f0fdf4;color:#166534;border-color:#bbf7d0;'; }
+  else if (k.openai || k.gemini) { b.innerHTML = dot + '⚡ Live AI · v3.0'; b.style.cssText='background:#f0fdf4;color:#166634;border-color:#bbf7d0;'; }
+  else { b.innerHTML = dot + '🔑 Add API Keys'; b.style.cssText='background:#fffbeb;color:#92400e;border-color:#fde68a;'; }
+}
+function toggleKeyVis(id, btn) {
+  const inp = document.getElementById(id);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.textContent = inp.type === 'password' ? '👁' : '🙈';
+}
+
+// ─── Scan overlay helpers ─────────────────────────────────────────────────────
+function setScanText(main, sub) {
+  const t = document.querySelector('.scan-text'); if (t) t.textContent = main;
+  const s = document.getElementById('scan-sub');  if (s) s.textContent = sub || '';
+}
+function setFileTypeBadge(text, cls) {
+  const b = document.getElementById('ftype-badge');
+  if (!b) return;
+  b.textContent = text; b.className = 'ftype-badge ' + cls; b.style.display = 'inline-block';
+}
+
+// ─── Analysis Prompt ──────────────────────────────────────────────────────────
+const ANALYSIS_PROMPT = `You are an expert digital advertising creative analyst specialising in performance marketing on TikTok, Facebook, and Instagram.
+
+Analyse this ad creative carefully.
+• For IMAGES: read all visible text, identify visual structure and hierarchy, detect CTA placement, assess color psychology, and classify production style.
+• For VIDEOS: evaluate the first-3-second hook, pacing, scene transitions, CTA timing, text overlays, and emotional arc across the full runtime.
+
+Return ONLY a valid JSON object — no markdown, no explanation:
+{
+  "hook": "<one of: Curiosity, Pain Point, Transformation, Social Proof, Urgency, Educational, Emotional>",
+  "cta": "<one of: Direct, Benefit-based, Soft, Urgency-based, Unclear>",
+  "emo": "<one of: Aspiration, Curiosity, Trust, Convenience, Fear, Status, Self-improvement>",
+  "style": "<one of: UGC, Testimonial, Before/After, Polished brand, Explainer, Static ad>",
+  "audience": "<2-sentence description: age range, interests, likely buying behaviour — based on what you actually see>",
+  "strengths": ["<specific strength citing what you see>","<specific strength>","<specific strength>"],
+  "weaknesses": ["<specific weakness with performance impact>","<specific weakness>","<specific weakness>"],
+  "improvements": ["<concrete, testable recommendation>","<concrete recommendation>","<concrete recommendation>"],
+  "predictedCTR": { "min": <number e.g. 0.8>, "max": <number e.g. 2.6> },
+  "predictedCVR": { "min": <number e.g. 1.2>, "max": <number e.g. 3.8> },
+  "fatigue": "<one of: Low, Medium, High>",
+  "resonance": <integer 1-5>,
+  "funnelWeakness": "<1-2 sentences on where traffic most likely drops off and why>",
+  "headline": "\\"<single verdict sentence — the creative's biggest opportunity or risk>\\"",
+  "confidence": <integer 70-98 — how confident you are, based on creative clarity>
+}
+
+Platform CTR benchmarks for calibration: TikTok 1.5%, Facebook 0.9%, Instagram 1.1%.
+Be specific. Reference what you ACTUALLY see — never use generic filler text.`;
+
+// ─── GPT-4o Vision (images) ───────────────────────────────────────────────────
+async function callGPT4oVision(file) {
+  const { openai } = loadApiKeys();
+  if (!openai) throw new Error('NO_OPENAI_KEY');
+  setScanText('🤖 GPT-4o reading your creative…', 'Detecting text · visual structure · CTA · hook type');
+  const b64 = await fileToBase64(file);
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${openai}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'gpt-4o',
+      messages: [{ role: 'user', content: [
+        { type: 'image_url', image_url: { url: `data:${file.type};base64,${b64}`, detail: 'auto' } },
+        { type: 'text', text: ANALYSIS_PROMPT }
+      ]}],
+      max_tokens: 1500,
+      response_format: { type: 'json_object' }
+    })
+  });
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    if (res.status === 401) throw new Error('INVALID_OPENAI_KEY');
+    if (res.status === 429) throw new Error('RATE_LIMIT');
+    throw new Error(e.error?.message || `OpenAI error ${res.status}`);
+  }
+  const data = await res.json();
+  return JSON.parse(data.choices[0].message.content);
+}
+
+// ─── Gemini Video Analysis — model cascade + keyframe fallback ───────────────
+// Tries models in order; if upload is blocked or all models unavailable,
+// automatically falls back to keyframe extraction → GPT-4o Vision.
+const GEMINI_MODELS = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-2.0-flash-lite'];
+
+async function callGeminiVideo(file) {
+  const { gemini } = loadApiKeys();
+  if (!gemini) {
+    // No Gemini key — go straight to keyframe fallback if OpenAI key exists
+    setScanText('🎞 No Gemini key — using keyframe analysis…', 'Extracting key moments for GPT-4o');
+    return { profile: await analyzeKeyframesWithGPT4o(file), source: 'GPT-4o (frames)' };
+  }
+
+  // ── Step 1: Upload via File API ───────────────────────────────────────────
+  let fileUri = null, fileName = null;
+  try {
+    setScanText('🎬 Uploading to Gemini…', `${(file.size/1024/1024).toFixed(1)} MB — preparing upload`);
+    const initRes = await fetch(
+      `https://generativelanguage.googleapis.com/upload/v1beta/files?key=${gemini}`,
+      { method: 'POST',
+        headers: {
+          'X-Goog-Upload-Protocol': 'resumable',
+          'X-Goog-Upload-Command': 'start',
+          'X-Goog-Upload-Header-Content-Length': file.size.toString(),
+          'X-Goog-Upload-Header-Content-Type': file.type,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ file: { displayName: file.name || 'creative' } })
+      }
+    );
+    if (initRes.status === 400 || initRes.status === 403) throw new Error('INVALID_GEMINI_KEY');
+    if (!initRes.ok) throw new Error('UPLOAD_FAILED');
+    const uploadUrl = initRes.headers.get('X-Goog-Upload-URL');
+    if (!uploadUrl) throw new Error('GEMINI_CORS_BLOCK');
+
+    setScanText('🎬 Uploading video…', 'This may take 10–30 seconds for larger files');
+    const upRes = await fetch(uploadUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Length': file.size.toString(),
+        'X-Goog-Upload-Offset': '0',
+        'X-Goog-Upload-Command': 'upload, finalize'
+      },
+      body: file
+    });
+    if (!upRes.ok) throw new Error('UPLOAD_FAILED');
+    const fd = await upRes.json();
+    fileUri = fd.file?.uri; fileName = fd.file?.name;
+    if (!fileUri) throw new Error('UPLOAD_FAILED');
+
+    // Poll until ACTIVE
+    setScanText('🎬 Gemini processing video…', 'Building temporal context from your video');
+    let active = false;
+    for (let i = 0; i < 20; i++) {
+      await new Promise(r => setTimeout(r, 3000));
+      setScanText('🎬 Gemini processing video…', `${(i+1)*3}s elapsed — waiting for ACTIVE state`);
+      const sr = await fetch(`https://generativelanguage.googleapis.com/v1beta/${fileName}?key=${gemini}`);
+      const ss = await sr.json();
+      if (ss.state === 'ACTIVE') { active = true; break; }
+    }
+    if (!active) throw new Error('UPLOAD_FAILED');
+
+  } catch (uploadErr) {
+    if (uploadErr.message === 'INVALID_GEMINI_KEY') throw uploadErr;
+    // CORS block, timeout, or network issue — fall back to keyframes
+    setScanText('🎞 Gemini upload unavailable — switching to keyframes…', 'Extracting key moments for GPT-4o');
+    await new Promise(r => setTimeout(r, 600));
+    return { profile: await analyzeKeyframesWithGPT4o(file), source: 'GPT-4o (frames)' };
+  }
+
+  // ── Step 2: Try generation models in order ────────────────────────────────
+  for (const model of GEMINI_MODELS) {
+    setScanText(`🤖 Trying ${model}…`, 'Pacing · hook timing · CTA placement · emotional arc');
+    try {
+      const genRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${gemini}`,
+        { method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [
+              { fileData: { mimeType: file.type, fileUri } },
+              { text: ANALYSIS_PROMPT }
+            ]}],
+            generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 1500 }
+          })
+        }
+      );
+      // 404 = model not found for this API version → try next
+      if (genRes.status === 404 || genRes.status === 400) continue;
+      if (!genRes.ok) continue; // other error → try next model
+      const gd = await genRes.json();
+      const txt = gd.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!txt) continue;
+      const label = model.includes('2.0') ? 'Gemini 2.0 Flash' : 'Gemini 1.5 Flash';
+      return { profile: extractJSON(txt), source: label };
+    } catch (_) { continue; } // network error → try next
+  }
+
+  // ── Step 3: All Gemini models exhausted — fall back to keyframes ──────────
+  setScanText('🎞 All Gemini models unavailable — switching to keyframes…', 'Extracting frames for GPT-4o');
+  await new Promise(r => setTimeout(r, 600));
+  return { profile: await analyzeKeyframesWithGPT4o(file), source: 'GPT-4o (frames)' };
+}
+
+// ─── Keyframe extraction (Canvas API) ────────────────────────────────────────
+function extractVideoKeyframes(file, count = 4) {
+  return new Promise((resolve, reject) => {
+    const video  = document.createElement('video');
+    const canvas = document.createElement('canvas');
+    const ctx    = canvas.getContext('2d');
+    const frames = [];
+    const url    = URL.createObjectURL(file);
+    video.src = url; video.muted = true; video.preload = 'metadata';
+
+    video.onloadedmetadata = () => {
+      const dur = video.duration;
+      if (!dur || dur === Infinity) { URL.revokeObjectURL(url); reject(new Error('Cannot read video duration')); return; }
+      canvas.width  = Math.min(video.videoWidth,  1280);
+      canvas.height = Math.min(video.videoHeight,  720);
+      // Hook moment, 25%, mid, 75%
+      const times  = [Math.min(0.5, dur * 0.05), dur * 0.25, dur * 0.5, dur * 0.75].slice(0, count);
+      const labels = ['Hook', '25%', 'Mid', '75%'];
+      let i = 0;
+      function next() {
+        if (i >= times.length) { URL.revokeObjectURL(url); resolve(frames); return; }
+        video.currentTime = times[i];
+      }
+      video.onseeked = () => {
+        try { ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          frames.push({ b64: canvas.toDataURL('image/jpeg', 0.8).split(',')[1], label: labels[i] });
+        } catch (_) {}
+        i++; next();
+      };
+      next();
+    };
+    video.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Cannot load video for frame extraction')); };
+  });
+}
+
+// ─── Keyframe → GPT-4o Vision ────────────────────────────────────────────────
+async function analyzeKeyframesWithGPT4o(file) {
+  const { openai } = loadApiKeys();
+  if (!openai) throw new Error('NO_OPENAI_KEY');
+
+  setScanText('🎞 Extracting keyframes…', 'Capturing hook · mid · end moments from video');
+  let frames;
+  try { frames = await extractVideoKeyframes(file); }
+  catch (e) { throw new Error(`Frame extraction failed: ${e.message}`); }
+  if (!frames.length) throw new Error('No frames could be extracted from this video');
+
+  setScanText(`🤖 GPT-4o analysing ${frames.length} keyframes…`, frames.map(f => f.label).join(' · '));
+  const content = [
+    ...frames.map(f => ({
+      type: 'image_url',
+      image_url: { url: `data:image/jpeg;base64,${f.b64}`, detail: 'auto' }
+    })),
+    { type: 'text',
+      text: `These ${frames.length} keyframes were extracted from a video ad creative (${frames.map(f => f.label).join(', ')}). Analyse the full creative arc across all frames — pay attention to hook timing, pacing implied by scene changes, CTA placement, and emotional progression.\n\n${ANALYSIS_PROMPT}` }
+  ];
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${openai}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'gpt-4o',
+      messages: [{ role: 'user', content }],
+      max_tokens: 1500,
+      response_format: { type: 'json_object' }
+    })
+  });
+  if (!res.ok) {
+    const e = await res.json().catch(() => ({}));
+    if (res.status === 401) throw new Error('INVALID_OPENAI_KEY');
+    if (res.status === 429) throw new Error('RATE_LIMIT');
+    throw new Error(e.error?.message || `GPT-4o error ${res.status}`);
+  }
+  const data = await res.json();
+  return JSON.parse(data.choices[0].message.content);
+}
+
+// ─── Shared utilities ─────────────────────────────────────────────────────────
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onloadend = () => res(r.result.split(',')[1]);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+function extractJSON(txt) {
+  const md = txt.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (md) return JSON.parse(md[1].trim());
+  const jm = txt.match(/\{[\s\S]*\}/);
+  if (jm) return JSON.parse(jm[0]);
+  return JSON.parse(txt);
+}
+function validateProfile(raw) {
+  const HOOK  = ['Curiosity','Pain Point','Transformation','Social Proof','Urgency','Educational','Emotional'];
+  const CTA   = ['Direct','Benefit-based','Soft','Urgency-based','Unclear'];
+  const EMO   = ['Aspiration','Curiosity','Trust','Convenience','Fear','Status','Self-improvement'];
+  const STYLE = ['UGC','Testimonial','Before/After','Polished brand','Explainer','Static ad'];
+  function match(v, opts, fb) {
+    if (!v) return fb;
+    const s = String(v).toLowerCase();
+    return opts.find(o => o.toLowerCase() === s) || opts.find(o => s.includes(o.toLowerCase())) || fb;
+  }
+  return {
+    hook:         match(raw.hook,  HOOK,  'Emotional'),
+    cta:          match(raw.cta,   CTA,   'Soft'),
+    emo:          match(raw.emo,   EMO,   'Aspiration'),
+    style:        match(raw.style, STYLE, 'Polished brand'),
+    audience:     raw.audience     || 'Broad adult audience · 25–45',
+    strengths:    Array.isArray(raw.strengths)    ? raw.strengths.slice(0,3)    : ['Clear visual identity','Relevant messaging','Strong brand presence'],
+    weaknesses:   Array.isArray(raw.weaknesses)   ? raw.weaknesses.slice(0,3)   : ['CTA could be stronger','Hook timing needs work','Audience signal unclear'],
+    improvements: Array.isArray(raw.improvements) ? raw.improvements.slice(0,3) : ['Test stronger hook','Tighten CTA language','Add social proof element'],
+    predictedCTR: raw.predictedCTR || { min: 0.9, max: 1.8 },
+    predictedCVR: raw.predictedCVR || { min: 1.5, max: 3.0 },
+    fatigue:      ['Low','Medium','High'].includes(raw.fatigue) ? raw.fatigue : 'Medium',
+    resonance:    typeof raw.resonance === 'number' ? Math.min(5, Math.max(1, Math.round(raw.resonance))) : 3,
+    funnelWeakness: raw.funnelWeakness || 'Post-click message match needs review',
+    headline:     raw.headline || '"Solid creative with clear optimisation opportunities."',
+    confidence:   typeof raw.confidence === 'number' ? Math.min(98, Math.max(70, raw.confidence)) : 82
+  };
+}
+
+// ─── Error display ────────────────────────────────────────────────────────────
+function showAIError(err, type) {
+  const m = err?.message || '';
+  const msgs = {
+    NO_OPENAI_KEY:    { t:'OpenAI API key required', b:'GPT-4o Vision needs your key. Click <strong>⚙ API Keys</strong> in the header.', l:'https://platform.openai.com/api-keys', lt:'Get OpenAI key →' },
+    NO_GEMINI_KEY:    { t:'Gemini API key required', b:'Video analysis needs your Gemini key. Click <strong>⚙ API Keys</strong> above.', l:'https://aistudio.google.com/app/apikey', lt:'Get Gemini key — free at aistudio.google.com →' },
+    INVALID_OPENAI_KEY:{ t:'Invalid OpenAI key', b:'Your key was rejected. Double-check it in API Keys.', l:null },
+    INVALID_GEMINI_KEY:{ t:'Invalid Gemini key', b:'Your key was rejected. Double-check it in API Keys.', l:null },
+    RATE_LIMIT:       { t:'Rate limit reached', b:'OpenAI is throttling requests on your key. Auto-retrying in <span id="rl-countdown" style="font-weight:700;color:#991b1b;">30</span>s…', l:null, noFb:true, isRateLimit:true },
+    GEMINI_CORS_BLOCK:{ t:'Browser blocked Gemini upload', b:'The Gemini File API upload URL couldn\'t be read (CORS restriction when opening from <code>file://</code>). The app automatically switched to keyframe extraction — add your OpenAI key to use GPT-4o as the fallback analyser.', l:null },
+    NO_OPENAI_KEY_VIDEO:{ t:'No fallback API key', b:'Gemini video analysis failed and no OpenAI key is set for keyframe fallback. Add at least one key in <strong>⚙ API Keys</strong>.', l:'https://platform.openai.com/api-keys', lt:'Get OpenAI key →' }
+  };
+  const info = msgs[m] || { t:'Analysis failed', b: m || 'Unexpected error. Check key and network.', l:null };
+  const el = document.getElementById('ai-error');
+  el.style.display = 'block';
+  el.innerHTML = `
+    <div class="ai-err-card">
+      <span style="font-size:16px;flex-shrink:0;">⚠️</span>
+      <div style="flex:1;">
+        <div style="font-size:12px;font-weight:700;color:#991b1b;margin-bottom:3px;">${info.t}</div>
+        <div style="font-size:11px;color:#7f1d1d;line-height:1.5;">${info.b}</div>
+        ${info.l ? `<a href="${info.l}" target="_blank" style="font-size:11px;color:#b91c1c;font-weight:600;display:block;margin-top:4px;">${info.lt}</a>` : ''}
+        ${info.isRateLimit ? `<button onclick="retryAnalysisNow()" style="margin-top:6px;font-size:11px;font-weight:600;color:#7c3aed;background:#f5f3ff;border:1px solid #ddd6fe;padding:4px 10px;border-radius:7px;cursor:pointer;font-family:inherit;">⟳ Retry now</button>` : ''}
+      </div>
+    </div>
+    ${!info.noFb ? `<button class="demo-fb-btn" onclick="useDemoMode()">↩ Use demo mode instead (mock profiles)</button>` : ''}`;
+  if (info.isRateLimit) startRateLimitCountdown();
+}
+
+let _rlTimer = null;
+function startRateLimitCountdown(seconds) {
+  if (_rlTimer) clearInterval(_rlTimer);
+  let s = seconds || 30;
+  const tick = () => {
+    const el = document.getElementById('rl-countdown');
+    if (!el) { clearInterval(_rlTimer); return; }
+    el.textContent = s;
+    if (s <= 0) {
+      clearInterval(_rlTimer);
+      retryAnalysisNow();
+    }
+    s--;
+  };
+  tick();
+  _rlTimer = setInterval(tick, 1000);
+}
+async function retryAnalysisNow() {
+  if (_rlTimer) { clearInterval(_rlTimer); _rlTimer = null; }
+  document.getElementById('ai-error').style.display = 'none';
+  const file = state.pendingFile;
+  if (!file) return;
+  // Re-run the upload flow without re-showing the preview (already visible)
+  document.getElementById('scan-overlay').style.display = 'flex';
+  setScanText('🤖 Retrying GPT-4o…', 'Previous request was throttled — sending again');
+  try {
+    const isVideo = state.fileType === 'video';
+    let rawProfile, apiSrc;
+    if (isVideo) {
+      const result = await callGeminiVideo(file);
+      rawProfile = result.profile;
+      apiSrc = result.source;
+    } else {
+      rawProfile = await callGPT4oVision(file);
+      apiSrc = 'GPT-4o';
+    }
+    document.getElementById('scan-overlay').style.display = 'none';
+    applyAIAttributes(validateProfile(rawProfile), apiSrc);
+    state.hasImage = true;
+  } catch (err) {
+    document.getElementById('scan-overlay').style.display = 'none';
+    showAIError(err, state.fileType || 'image');
+    state.hasImage = false;
+  }
+  updateAnalyzeBtn();
+}
+function useDemoMode() {
+  document.getElementById('ai-error').style.display = 'none';
+  const all = Object.values(AI_PROFILES).flat();
+  const p = all[state.uploadCounter % all.length];
+  state.uploadCounter++;
+  state.hasImage = true;
+  applyAIAttributes(validateProfile(p), 'Demo');
+  updateAnalyzeBtn();
+}
+
+function applyAIAttributes(profile, apiSource) {
+  state.aiProfile = profile;
+  state.apiSource = apiSource || 'AI';
+  ['hook','cta','emo','style'].forEach(group => {
+    const val = {hook:profile.hook, cta:profile.cta, emo:profile.emo, style:profile.style}[group];
+    const container = document.querySelector(`.attr-pills[data-group="${group}"]`);
+    container.querySelectorAll('.apill').forEach(p => {
+      p.classList.toggle('active', p.dataset.val === val);
+    });
+    state.attrs[group] = val;
+    state.attrSource[group] = 'ai';
+    showSourceBadge(group, 'ai');
+  });
+  document.getElementById('attrs-opt').textContent = `${state.apiSource} detected — click to override`;
+  renderAIDiagnosis(profile);
+  renderPredictedPerf(profile);
+  updateAnalyzeBtn();
+}
+
+function showSourceBadge(group, source) {
+  const el = document.getElementById('src-' + group);
+  el.style.display = 'inline-flex';
+  if(source === 'ai') {
+    el.className = 'source-label src-ai';
+    el.textContent = '🤖 AI detected';
+  } else {
+    el.className = 'source-label src-manual';
+    el.textContent = '✏️ Manual override';
+  }
+}
+
+function renderAIDiagnosis(profile) {
+  document.getElementById('ai-audience').innerHTML = `
+    <div style="margin-bottom:10px;">
+      <div style="font-size:10px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px;">Likely audience</div>
+      <div class="audience-tag">👥 ${profile.audience}</div>
+    </div>`;
+
+  const mkItems = (arr, cls) => arr.map(t =>
+    `<div class="diag-item"><span class="diag-dot"></span><span>${t}</span></div>`
+  ).join('');
+
+  document.getElementById('ai-diag-grid').innerHTML = `
+    <div class="diag-col strengths"><h4>✓ Strengths</h4>${mkItems(profile.strengths)}</div>
+    <div class="diag-col weaknesses"><h4>⚠ Weaknesses</h4>${mkItems(profile.weaknesses)}</div>
+    <div class="diag-col improvements"><h4>→ Improvements</h4>${mkItems(profile.improvements)}</div>`;
+
+  document.getElementById('ai-headline').textContent = profile.headline;
+  // Update tag with real API name + confidence score
+  const tag = document.getElementById('ai-diag-tag');
+  if (tag) {
+    const conf = profile.confidence || 82;
+    const confCls = conf >= 90 ? 'cp-hi' : conf >= 80 ? 'cp-med' : 'cp-lo';
+    tag.innerHTML = `🤖 ${state.apiSource || 'AI'} · Real Analysis <span class="conf-pill ${confCls}">${conf}% confidence</span>`;
+  }
+  document.getElementById('ai-diag-card').style.display = 'block';
+}
+
+function renderPredictedPerf(profile) {
+  const hasMetrics = gv('m-ctr') || gv('m-cvr');
+  if(hasMetrics) return;
+
+  const res = 5; const filled = profile.resonance;
+  const dots = Array.from({length:res},(_,i)=>`<div class="meter-dot${i<filled?' filled':''}"></div>`).join('');
+  const fatBg = {Low:'#f0fdf4',Medium:'#fffbeb',High:'#fef2f2'}[profile.fatigue];
+  const fatColor = {Low:'#166534',Medium:'#92400e',High:'#991b1b'}[profile.fatigue];
+  const fatBadge = {Low:'bg',Medium:'ba',High:'br'}[profile.fatigue];
+  const ctrMid = ((profile.predictedCTR.min+profile.predictedCTR.max)/2);
+  const cvrMid = ((profile.predictedCVR.min+profile.predictedCVR.max)/2);
+  const bench = BENCH[state.platform]||1.0;
+  const ctrPct = Math.min(100, (ctrMid/4)*100);
+  const cvrPct = Math.min(100, (cvrMid/8)*100);
+
+  const predCard = document.getElementById('predicted-perf-card');
+  if(!predCard) {
+    const div = document.createElement('div');
+    div.id = 'predicted-perf-card';
+    div.className = 'card';
+    div.style.marginBottom = '11px';
+    document.getElementById('empty-state').style.display = 'none';
+    const ar = document.getElementById('analysis-results');
+    ar.parentNode.insertBefore(div, ar);
+  }
+
+  document.getElementById('predicted-perf-card').innerHTML = `
+    <div class="card-title">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      Predicted performance
+      <span class="ai-tag">🤖 AI Prediction · No metrics needed</span>
+    </div>
+    <div class="pred-grid">
+      <div class="pred-metric">
+        <div class="pm-label">Predicted CTR</div>
+        <div class="pm-range">${profile.predictedCTR.min}–${profile.predictedCTR.max}%</div>
+        <div class="pm-sub">${state.platform} benchmark: ${bench}%</div>
+        <div class="pred-bar-wrap"><div class="pred-bar" style="width:${ctrPct}%"></div></div>
+      </div>
+      <div class="pred-metric">
+        <div class="pm-label">Predicted CVR</div>
+        <div class="pm-range">${profile.predictedCVR.min}–${profile.predictedCVR.max}%</div>
+        <div class="pm-sub">Industry avg: 2.0–3.5%</div>
+        <div class="pred-bar-wrap"><div class="pred-bar" style="width:${cvrPct}%"></div></div>
+      </div>
+      <div class="pred-metric">
+        <div class="pm-label">Fatigue risk</div>
+        <div style="margin-top:4px;"><span class="badge ${fatBadge}">${profile.fatigue} risk</span></div>
+        <div class="pm-sub" style="margin-top:4px;">Based on ${profile.style} format pattern</div>
+      </div>
+      <div class="pred-metric">
+        <div class="pm-label">Audience resonance</div>
+        <div class="resonance-meter">${dots}</div>
+        <div class="pm-sub" style="margin-top:4px;">${profile.resonance}/5 predicted alignment</div>
+      </div>
+    </div>
+    <div class="funnel-weak">
+      <span style="font-size:14px;flex-shrink:0;">⚠</span>
+      <span><strong>Likely funnel weakness:</strong> ${profile.funnelWeakness}</span>
+    </div>
+    <div style="margin-top:8px;font-size:11px;color:#9ca3af;text-align:center;">Add performance metrics above to run full pattern correlation analysis</div>`;
+}
+
+// ─── Main Analysis Engine (preserved + extended) ──────────────────────────────
+function runAnalysis() {
+  const ctr=gv('m-ctr'),cpc=gv('m-cpc'),cvr=gv('m-cvr');
+  const cpa=gv('m-cpa'),spend=gv('m-spend');
+  const impr=gi('m-impr'),clks=gi('m-clks'),convs=gi('m-convs');
+  const plat=state.platform, bench=BENCH[plat]||1.0, ctrR=ctr/bench;
+  const ua={...state.attrs};
+  const hasAttrs=ua.hook||ua.cta||ua.emo||ua.style;
+
+  let hook=ua.hook;
+  if(!hook){if(ctrR>1.6)hook='Curiosity';else if(ctrR>1.25)hook='Pain Point';else if(cvr>3.5)hook='Transformation';else if(cvr>2)hook='Social Proof';else if(ctrR<0.65)hook='Urgency';else if(plat==='TikTok')hook='Educational';else hook='Emotional';}
+  let cta=ua.cta;
+  if(!cta){if(cvr>3.5)cta='Direct';else if(cvr>2&&cpc<1.5)cta='Benefit-based';else if(ctr>bench*1.3&&cvr<1.5)cta='Soft';else if(cpa>50)cta='Urgency-based';else cta='Unclear';}
+  let emo=ua.emo;
+  if(!emo){if(plat==='TikTok'&&cvr>2)emo='Aspiration';else if(cpa>0&&cpa<22&&cvr>2.5)emo='Convenience';else if(ctrR>1.4)emo='Curiosity';else if(ctr>1&&cvr<1)emo='Fear';else if(plat==='Instagram'&&cvr>1.5)emo='Status';else if(cvr>3)emo='Self-improvement';else emo='Trust';}
+  let style=ua.style;
+  if(!style){if(plat==='TikTok'&&ctrR>1.2)style='UGC';else if(cvr>3&&cpa>0&&cpa<25)style='Testimonial';else if(ctr>2&&plat!=='TikTok')style='Before/After';else if(cvr>2&&spend>500)style='Polished brand';else if(impr>100000&&ctr<1)style='Static ad';else style='Explainer';}
+
+  const hd=CORR.hook[hook]||{};
+  let hookR;
+  if(ctrR>1.15&&hd.ctr?.dir==='up')hookR=`CTR of ${ctr}% is ${Math.round(ctrR*100-100)}% above ${plat} benchmark — direct confirmation of the ${hook.toLowerCase()} hook mechanic. ${hd.ctr?.mech||''}`;
+  else if(ctrR<0.88&&hd.ctr?.dir==='up')hookR=`Despite using a ${hook.toLowerCase()} hook, CTR is below benchmark — often signals a weak first-frame execution or audience-awareness mismatch.`;
+  else hookR=hd.ctr?.mech||`The ${hook.toLowerCase()} hook is producing baseline engagement.`;
+
+  const cd=CORR.cta[cta]||{};
+  let ctaR;
+  if(cvr>=3.5&&cd.cvr?.dir==='up')ctaR=`CVR of ${cvr}% confirms the ${cta.toLowerCase()} CTA is removing friction effectively. ${cd.cvr?.mech||''}`;
+  else if(cvr<1.5&&cd.cvr?.dir==='up')ctaR=`A ${cta.toLowerCase()} CTA typically lifts CVR — yours reading low (${cvr}%) usually points to landing page message mismatch.`;
+  else ctaR=cd.cvr?.mech||`The ${cta.toLowerCase()} CTA is producing conversion rates consistent with its pattern.`;
+
+  const ed=CORR.emo[emo]||{};
+  let emoR;
+  if(cpa>0&&cpa<25&&ed.cpa?.dir==='down')emoR=`CPA of $${cpa} running efficiently — strong validation that the ${emo.toLowerCase()} trigger drives qualified traffic. ${ed.cpa?.mech||''}`;
+  else if(cpa>40&&ed.cpa?.dir==='down')emoR=`Despite using a ${emo.toLowerCase()} trigger, CPA is elevated at $${cpa}. Review offer-audience fit.`;
+  else emoR=ed.cpa?.mech||`The ${emo.toLowerCase()} trigger is performing within its expected range.`;
+
+  const sd=CORR.style[style]||{};
+  let styleR;
+  if(ctrR>1.1&&sd.ctr?.dir==='up')styleR=`The ${style} format is delivering its expected scroll-stopping performance on ${plat}. ${sd.ctr?.mech||''}`;
+  else if(ctrR<0.85&&sd.ctr?.dir==='up')styleR=`${style} format typically lifts CTR, but yours is under-indexing — test a stronger first frame.`;
+  else styleR=sd.ctr?.mech||`The ${style} creative style is performing consistent with format expectations.`;
+
+  let score=40;
+  score+=Math.min(20,(ctrR-1)*20);
+  score+=Math.min(20,(cvr/5)*20);
+  if(cpa>0)score+=Math.max(0,15-cpa/5);
+  if(impr>50000)score+=5;if(convs>50)score+=5;if(state.hasImage)score+=3;if(ctr>bench&&cvr>2)score+=5;
+  if(hasAttrs){if(ua.hook&&['Pain Point','Transformation','Social Proof','Educational'].includes(ua.hook)&&cvr>2)score+=4;if(ua.cta&&['Direct','Benefit-based'].includes(ua.cta)&&cvr>2)score+=4;if(ua.emo&&['Trust','Convenience','Self-improvement'].includes(ua.emo)&&cpa>0&&cpa<30)score+=4;if(ua.style&&['Testimonial','UGC'].includes(ua.style)&&ctrR>1)score+=3;}
+  score=Math.max(4,Math.min(100,Math.round(score)));
+
+  let fat,fatR;
+  if(impr>500000||(ctrR<0.6&&impr>80000)){fat='High';fatR=`${impr.toLocaleString()} impressions with CTR ${Math.round(100-ctrR*100)}% below benchmark — clear fatigue. Rotate within 48–72h.`;}
+  else if(impr>150000||ctrR<0.85){fat='Medium';fatR=`Mid-fatigue zone at ${impr.toLocaleString()} impressions. Watch for >15% week-over-week CTR drop.`;}
+  else{fat='Low';const runway=sd.fat?.days||'7–14 days';fatR=`Creative appears fresh. Expected runway for ${style} format: ${runway}.`;}
+
+  const hookEmo=`${hook.toLowerCase()} hook and ${emo.toLowerCase()} trigger`;
+  let insight;
+  if(score>=75)insight=`The ${hookEmo} combination is working in sync on ${plat}. The ${cta.toLowerCase()} CTA is closing the loop — CVR of ${cvr}% at $${cpa||'N/A'} CPA confirms full-funnel alignment. Scale budget 20–30% and capture this window before fatigue (${sd.fat?.days||'estimated 7–14 days'} typical for ${style}).`;
+  else if(score>=55)insight=`Solid performer with upside. The ${hookEmo} is generating ${Math.round(ctrR*100)}% of ${plat} benchmark CTR. Primary lever: ${cvr<2?'CVR — the '+cta.toLowerCase()+' CTA is not converting the intent the hook built':cpa>35?'CPA — tighter audience qualification would leverage the '+emo.toLowerCase()+' trigger more efficiently':'maintain consistency as impression volume grows'}. One focused A/B test should move this into winning territory.`;
+  else if(score>=35)insight=`The ${hook.toLowerCase()} hook generates clicks but the ${cta.toLowerCase()} CTA isn't converting them. Funnel mismatch: ${emo.toLowerCase()} trigger attracts a broad audience but the ${style.toLowerCase()} format isn't completing the psychological arc. Audit landing page message-match first.`;
+  else insight=`Metrics underperforming across all levers. Test a concept-level reset: try a Pain Point or Social Proof hook instead of ${hook.toLowerCase()}, paired with a Direct CTA.`;
+
+  let next;
+  if(ctr<bench)next=`Hook execution test: Keep the ${hook} concept, change only the first 2–3 seconds. Variant A: explicit problem statement. Variant B: result/outcome. Run 3 days each, equal budget. CTR lift >25% is your win threshold.`;
+  else if(cvr<2)next=`CTA-to-landing alignment: ${cta} CTA generating clicks (${ctr}%) but CVR is low (${cvr}%). Create a landing page where the headline mirrors your CTA language word-for-word. Direct match typically lifts CVR 20–35%.`;
+  else if(fat==='High')next=`Creative refresh: Build 3 variants with the same ${emo.toLowerCase()} trigger — (1) new ${style} execution, (2) Testimonial format, (3) Before/After visual. Launch as rotation.`;
+  else if(cpa>35)next=`Audience test: Pair this ${style} with a 2% lookalike seeded from top 20% LTV customers. Target CPA reduction of 20–30%.`;
+  else next=`Scale: Increase daily budget 20% every 48h. If CTR drops >15% from ${ctr}%, introduce a variant — the ${hookEmo} is working, change the audience not the creative.`;
+
+  return{hook,hookR,cta,ctaR,emo,emoR,style,styleR,score,fat,fatR,insight,next,ua,ctr,cvr,cpa,spend:gs('m-spend'),impr,clks,convs,bench,plat,hasAttrs};
+}
+
+// ─── Render helpers ───────────────────────────────────────────────────────────
+function ctrMatchTag(ctr,bench,exp){const r=ctr/bench;if(exp==='up'){if(r>1.2)return{cls:'tag-up',txt:'✓ Outperforming'};if(r>0.9)return{cls:'tag-ok',txt:'✓ Confirmed'};return{cls:'tag-miss',txt:'↓ Below expected'};}if(exp==='down'){if(r<0.88)return{cls:'tag-ok',txt:'✓ Confirmed'};return{cls:'tag-warn',txt:'↑ Higher than expected'};}if(exp==='mod')return{cls:'tag-neu',txt:'→ As expected'};if(exp==='vol')return{cls:'tag-warn',txt:'⚠ Volatile'};return{cls:'tag-neu',txt:'→ Mixed'};}
+function cvrMatchTag(cvr,exp){if(exp==='up'){if(cvr>=3.5)return{cls:'tag-up',txt:'✓ Outperforming'};if(cvr>=2)return{cls:'tag-ok',txt:'✓ Confirmed'};return{cls:'tag-miss',txt:'↓ Below expected'};}if(exp==='down'){if(cvr<1.5)return{cls:'tag-ok',txt:'✓ Confirmed'};return{cls:'tag-warn',txt:'↑ Higher than typical'};}if(exp==='mod')return{cls:'tag-neu',txt:'→ As expected'};if(exp==='vol')return{cls:'tag-warn',txt:'⚠ Volatile'};return{cls:'tag-neu',txt:'→ Mixed'};}
+function cpaMatchTag(cpa,exp){if(!cpa)return{cls:'tag-neu',txt:'No data'};if(exp==='down'){if(cpa<25)return{cls:'tag-up',txt:'✓ Efficient'};if(cpa<40)return{cls:'tag-ok',txt:'✓ Confirmed'};return{cls:'tag-miss',txt:'↑ Higher than expected'};}if(exp==='up'){if(cpa>40)return{cls:'tag-ok',txt:'✓ As expected'};return{cls:'tag-warn',txt:'↓ Lower than typical'};}if(exp==='vol')return{cls:'tag-warn',txt:'⚠ Volatile'};return{cls:'tag-neu',txt:'→ Moderate'};}
+
+function buildCorrRow(cat,val,ctr,cvr,cpa,bench){
+  const d=CORR[cat]&&CORR[cat][val];if(!d)return'';
+  const ctrT=ctrMatchTag(ctr,bench,d.ctr.dir);
+  const cvrT=cvrMatchTag(cvr,d.cvr.dir);
+  const cpaT=cpaMatchTag(cpa,d.cpa.dir);
+  const catNames={hook:'Hook type',cta:'CTA type',emo:'Emotional trigger',style:'Creative style'};
+  const catBC={hook:HOOK_BC[val]||'bp',cta:'bb',emo:EMO_BC[val]||'bp',style:'ba'};
+  const bc=catBC[cat];
+  const da=dir=>dir==='up'?'↑':dir==='down'?'↓':dir==='vol'?'~':'→';
+  const dc=dir=>dir==='up'?'dir-up':dir==='down'?'dir-dn':'dir-neu';
+  return`<div class="corr-row"><div style="display:flex;align-items:center;gap:8px;margin-bottom:7px;"><span style="font-size:11px;font-weight:600;color:#6b7280;">${catNames[cat]}</span><span class="badge ${bc}">${val}</span></div><div class="metric-row"><div class="metric-key">CTR</div><div class="metric-desc"><span class="${dc(d.ctr.dir)}">${da(d.ctr.dir)} ${d.ctr.range}.</span> ${d.ctr.mech}</div><div class="metric-tag ${ctrT.cls}">${ctrT.txt}</div></div><div class="metric-row"><div class="metric-key">CVR</div><div class="metric-desc"><span class="${dc(d.cvr.dir)}">${da(d.cvr.dir)} ${d.cvr.range}.</span> ${d.cvr.mech}</div><div class="metric-tag ${cvrT.cls}">${cvrT.txt}</div></div><div class="metric-row"><div class="metric-key">CPA</div><div class="metric-desc"><span class="${d.cpa.dir==='down'?'dir-up':d.cpa.dir==='up'?'dir-dn':'dir-neu'}">${d.cpa.dir==='down'?'↓':d.cpa.dir==='up'?'↑':'→'} ${d.cpa.range}.</span> ${d.cpa.mech}</div><div class="metric-tag ${cpaT.cls}">${cpaT.txt}</div></div><div class="metric-row"><div class="metric-key" style="color:#9ca3af;">Fatigue</div><div class="metric-desc" style="color:#9ca3af;">${d.fat.days} typical — ${d.fat.why}</div></div></div>`;
+}
+
+function renderResults(r){
+  const hbc=HOOK_BC[r.hook]||'bp';
+  const ebc=EMO_BC[r.emo]||'bp';
+  const fatColors={Low:{card:'fatigue-low',text:'#166534',badgeCls:'bg',icon:'✓'},Medium:{card:'fatigue-med',text:'#92400e',badgeCls:'ba',icon:'⚠'},High:{card:'fatigue-high',text:'#991b1b',badgeCls:'br',icon:'⚡'}};
+  const fc=fatColors[r.fat]||fatColors.Medium;
+  const corrRows=[r.ua.hook?buildCorrRow('hook',r.hook,r.ctr,r.cvr,r.cpa||null,r.bench):'',r.ua.cta?buildCorrRow('cta',r.cta,r.ctr,r.cvr,r.cpa||null,r.bench):'',r.ua.emo?buildCorrRow('emo',r.emo,r.ctr,r.cvr,r.cpa||null,r.bench):'',r.ua.style?buildCorrRow('style',r.style,r.ctr,r.cvr,r.cpa||null,r.bench):''].filter(Boolean).join('');
+  const attrMode=r.hasAttrs?`<span class="mode-icon mode-user">✦ Manual + metric fusion</span>`:`<span class="mode-icon mode-infer">⚙ Metric inference only</span>`;
+  const uIcon=`<span class="mode-icon mode-user" style="font-size:10px;padding:2px 6px;">You</span>`;
+  const iIcon=`<span class="mode-icon mode-infer" style="font-size:10px;padding:2px 6px;">Inferred</span>`;
+  const aIcon=`<span style="font-size:10px;padding:2px 7px;border-radius:99px;background:#f5f3ff;color:#7c3aed;border:1px solid #ddd6fe;font-weight:600;">🤖 AI</span>`;
+  const getSrcIcon=grp=>state.attrSource[grp]==='ai'?aIcon:state.attrSource[grp]==='manual'?uIcon:iIcon;
+  const corrSection=corrRows?`<div class="card" style="margin-bottom:11px;"><div class="card-title"><svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Pattern × metric correlations<span class="opt">how creative choices drive results</span></div><div class="corr-info">Each row shows the expected metric impact of your selected attribute, the causal mechanism, and whether your actual numbers confirm or diverge. <strong>Divergences are the most valuable diagnostic signal.</strong></div>${corrRows}</div>`:`<div class="no-corr-nudge" style="margin-bottom:11px;"><span style="font-size:17px;">💡</span><div style="font-size:12px;color:#6b7280;line-height:1.6;"><strong style="color:#1a1a2e;">Unlock pattern correlations:</strong> Select creative attributes or upload an image for AI auto-classification to see how each creative choice drives CTR, CVR, CPA, and fatigue risk.</div></div>`;
+  return`
+  <div class="card" style="margin-bottom:11px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+      <span style="font-size:13px;font-weight:700;color:#1a1a2e;">Winning pattern score</span>
+      <div style="display:flex;align-items:center;gap:9px;">${attrMode}<span style="font-size:28px;font-weight:800;color:${scoreColor(r.score)};">${r.score}<span style="font-size:14px;font-weight:500;color:#9ca3af;">/100</span></span></div>
+    </div>
+    <div class="score-track"><div class="score-fill" id="score-bar-fill" style="width:0%;background:${scoreBarColor(r.score)};"></div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:3px;"><span style="font-size:11px;color:#9ca3af;">Needs work</span><span style="font-size:11px;font-weight:600;color:${scoreColor(r.score)};">${scoreLabel(r.score)}</span></div>
+    <div style="display:flex;gap:5px;margin-top:9px;">${[{r:'0–44',l:'Retest',c:'#dc2626',a:r.score<45},{r:'45–69',l:'Optimize',c:'#d97706',a:r.score>=45&&r.score<70},{r:'70–100',l:'Scale',c:'#059669',a:r.score>=70}].map(t=>`<div class="tier-pill" style="opacity:${t.a?1:.3};border-color:${t.a?'#e5e7eb':'transparent'};background:${t.a?'#fff':'transparent'};"><div style="font-size:11px;font-weight:700;color:${t.c};">${t.l}</div><div style="font-size:10px;color:#9ca3af;">${t.r}</div></div>`).join('')}</div>
+  </div>
+  ${corrSection}
+  <div class="r2">
+    ${[{lbl:'Hook type',val:r.hook,bc:hbc,reason:r.hookR,grp:'hook'},{lbl:'CTA type',val:r.cta,bc:'bb',reason:r.ctaR,grp:'cta'},{lbl:'Emo. trigger',val:r.emo,bc:ebc,reason:r.emoR,grp:'emo'},{lbl:'Creative style',val:r.style,bc:'ba',reason:r.styleR,grp:'style'}].map(c=>`<div class="card" style="margin-bottom:0;"><div style="display:flex;align-items:center;margin-bottom:7px;"><span style="font-size:11px;font-weight:600;color:#6b7280;">${c.lbl}</span>${getSrcIcon(c.grp)}</div><span class="badge ${c.bc}" style="display:inline-flex;margin-bottom:9px;">${c.val}</span><p style="font-size:11px;color:#6b7280;line-height:1.6;margin:0;">${c.reason}</p></div>`).join('')}
+  </div>
+  <div class="card ${fc.card}" style="margin-bottom:11px;"><div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;"><span style="font-size:16px;">${fc.icon}</span><span style="font-size:13px;font-weight:700;color:${fc.text};">Predicted fatigue risk</span><span class="badge ${fc.badgeCls}" style="margin-left:auto;">${r.fat}</span></div><p style="font-size:12px;color:${fc.text};line-height:1.6;margin:0;">${r.fatR}</p></div>
+  <div class="insight-box"><div class="box-header"><div class="box-icon" style="background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;">✦</div><span style="font-size:13px;font-weight:700;color:#4c1d95;">Key insight</span></div><p style="font-size:12px;color:#4c1d95;line-height:1.7;margin:0;">${r.insight}</p></div>
+  <div class="next-box"><div class="box-header"><div class="box-icon" style="background:linear-gradient(135deg,#059669,#047857);color:#fff;">→</div><span style="font-size:13px;font-weight:700;color:#064e3b;">Recommended next test</span></div><p style="font-size:12px;color:#065f46;line-height:1.7;margin:0;">${r.next}</p></div>
+  <div class="card"><div style="font-size:10px;font-weight:700;color:#9ca3af;letter-spacing:.06em;text-transform:uppercase;margin-bottom:9px;">Metrics · ${r.plat}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:7px;">${[{l:'CTR',v:`${r.ctr}%`},{l:'CVR',v:`${r.cvr}%`},{l:'CPA',v:r.cpa?`$${r.cpa}`:'—'},{l:'Spend',v:r.spend?`$${r.spend}`:'—'}].map(m=>`<div class="stat"><div class="stat-label">${m.l}</div><div class="stat-val">${m.v}</div></div>`).join('')}</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;">${[{l:'Impressions',v:r.impr.toLocaleString()},{l:'Clicks',v:r.clks.toLocaleString()},{l:'Conversions',v:r.convs.toLocaleString()}].map(m=>`<div class="stat"><div class="stat-label">${m.l}</div><div class="stat-val">${m.v||'—'}</div></div>`).join('')}</div></div>
+  <button onclick="resetApp()" style="width:100%;margin-top:10px;padding:10px;background:#fff;border:1.5px solid #e5e7eb;border-radius:12px;font-size:12px;color:#6b7280;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s;" onmouseover="this.style.borderColor='#c4b5fd';this.style.color='#7c3aed'" onmouseout="this.style.borderColor='#e5e7eb';this.style.color='#6b7280'">↺ Reset and analyze new creative</button>`;
+}
+
+// ─── Compare Mode ─────────────────────────────────────────────────────────────
+let slotCount = 0;
+function initCompareSlots() {
+  slotCount = 0;
+  document.getElementById('compare-grid').innerHTML = '';
+  addCompareSlot(); addCompareSlot();
+  state.compareSlots = [];
+}
+
+function addCompareSlot() {
+  if(slotCount >= 4) return;
+  slotCount++;
+  const idx = slotCount;
+  const grid = document.getElementById('compare-grid');
+  const div = document.createElement('div');
+  div.className = 'compare-slot';
+  div.id = `slot-${idx}`;
+  div.innerHTML = `
+    <div class="slot-num">Creative ${idx}</div>
+    <img class="slot-preview" id="slot-img-${idx}" alt="creative ${idx}"/>
+    <div class="slot-drop" id="slot-drop-${idx}">
+      <div style="font-size:20px;">⬆</div>
+      <p>Drop or click to upload</p>
+      <small>AI will auto-analyze</small>
+    </div>
+    <div class="slot-scanning" id="slot-scan-${idx}">
+      <div class="mini-spinner"></div>
+      <div id="slot-scan-txt-${idx}" style="font-size:11px;color:#7c3aed;font-weight:600;">🤖 Analyzing…</div>
+    </div>
+    <div class="slot-analysis" id="slot-analysis-${idx}"></div>
+    <input type="file" id="slot-file-${idx}" accept="image/*" style="display:none;"/>`;
+  grid.appendChild(div);
+  const drop = document.getElementById(`slot-drop-${idx}`);
+  const inp = document.getElementById(`slot-file-${idx}`);
+  drop.addEventListener('click', () => inp.click());
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); handleSlotFile(idx, e.dataTransfer.files[0]); });
+  inp.addEventListener('change', e => handleSlotFile(idx, e.target.files[0]));
+  if(slotCount >= 4) document.getElementById('add-slot-btn').style.display = 'none';
+  else document.getElementById('add-slot-btn').style.display = 'block';
+}
+
+function handleSlotFile(idx, file) {
+  if(!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onloadend = () => {
+    const img = document.getElementById(`slot-img-${idx}`);
+    img.src = reader.result; img.style.display = 'block';
+    document.getElementById(`slot-drop-${idx}`).style.display = 'none';
+    const existing = state.compareSlots.find(s => s.idx === idx);
+    if (!existing) {
+      state.compareSlots.push({ idx, imageData: reader.result, file, profile: null, score: null, source: null });
+    } else {
+      existing.imageData = reader.result; existing.file = file;
+      existing.profile = null; existing.score = null; existing.source = null;
+    }
+    checkAnalyzeAllBtn();
+  };
+  reader.readAsDataURL(file);
+}
+
+function checkAnalyzeAllBtn() {
+  const btn = document.getElementById('analyze-all-btn');
+  const hasImages = state.compareSlots.filter(s => s.imageData).length >= 2;
+  btn.disabled = !hasImages;
+}
+
+// ─── Compare: scoring helpers ─────────────────────────────────────────────────
+function computeSlotScore(profile) {
+  let score = 50;
+  const avgCTR = (profile.predictedCTR.min + profile.predictedCTR.max) / 2;
+  const avgCVR = (profile.predictedCVR.min + profile.predictedCVR.max) / 2;
+  score += Math.min(15, (avgCTR / 1.5 - 1) * 15);
+  score += Math.min(15, (avgCVR / 3 - 0.3) * 10);
+  score += (profile.resonance - 3) * 3;
+  if (profile.fatigue === 'High') score -= 8;
+  if (profile.fatigue === 'Low')  score += 5;
+  score += ((profile.confidence || 82) - 82) * 0.15;
+  return Math.max(20, Math.min(99, Math.round(score)));
+}
+const HOOK_RANK  = {'Pain Point':5,'Transformation':5,'Social Proof':4,'Curiosity':4,'Educational':4,'Emotional':3,'Urgency':2};
+const CTA_RANK   = {'Direct':5,'Benefit-based':4,'Urgency-based':3,'Soft':2,'Unclear':1};
+const HOOK_LABEL = {'Pain Point':'Very Strong','Transformation':'Very Strong','Social Proof':'Strong','Curiosity':'Strong','Educational':'Strong','Emotional':'Moderate','Urgency':'Moderate'};
+const CTA_LABEL  = {'Direct':'Very Clear','Benefit-based':'Clear','Urgency-based':'Clear','Soft':'Moderate','Unclear':'Weak'};
+
+async function analyzeAllCreatives() {
+  const slots = state.compareSlots.filter(s => s.imageData);
+  if (slots.length < 2) return;
+  const btn = document.getElementById('analyze-all-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<div style="width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;display:inline-block;vertical-align:middle;margin-right:8px;"></div>Analyzing with GPT-4o…';
+
+  // Run sequentially to avoid rate-limit spikes
+  for (let i = 0; i < slots.length; i++) {
+    const slot = slots[i];
+    const scanEl = document.getElementById(`slot-scan-${slot.idx}`);
+    const scanTxt = document.getElementById(`slot-scan-txt-${slot.idx}`);
+    scanEl.style.display = 'flex';
+    if (scanTxt) scanTxt.textContent = '🤖 Sending to GPT-4o…';
+
+    try {
+      let rawProfile;
+      if (slot.file) {
+        rawProfile = await callGPT4oVision(slot.file);
+      } else {
+        // file wasn't stored (shouldn't happen) — convert base64 back to blob
+        const res = await fetch(slot.imageData);
+        const blob = await res.blob();
+        rawProfile = await callGPT4oVision(new File([blob], 'creative.jpg', { type: blob.type }));
+      }
+      slot.profile = validateProfile(rawProfile);
+      slot.score   = computeSlotScore(slot.profile);
+      slot.source  = 'GPT-4o';
+    } catch (err) {
+      slot.profile = null; slot.score = 0;
+      if (scanTxt) scanTxt.textContent = `⚠ ${err.message === 'NO_OPENAI_KEY' ? 'No API key' : 'Analysis failed'}`;
+      await new Promise(r => setTimeout(r, 1500));
+    }
+
+    scanEl.style.display = 'none';
+    if (slot.profile) renderSlotAnalysis(slot.idx, slot.profile, slot.score, slot.source);
+
+    // Brief pause between slots to be kind to rate limits
+    if (i < slots.length - 1) await new Promise(r => setTimeout(r, 800));
+  }
+
+  const analyzed = slots.filter(s => s.profile);
+  if (analyzed.length >= 2) setTimeout(() => renderCompareResults(analyzed), 300);
+  btn.innerHTML = '✦ Re-analyze all';
+  btn.disabled = false;
+}
+
+function renderSlotAnalysis(idx, profile, scoreVal, source) {
+  const sc = scoreColor(scoreVal);
+  const sb = scoreBarColor(scoreVal);
+  const hbc = HOOK_BC[profile.hook] || 'bp';
+  const conf = profile.confidence || 82;
+  const confCls = conf >= 90 ? 'cp-hi' : conf >= 80 ? 'cp-med' : 'cp-lo';
+  const analysis = document.getElementById(`slot-analysis-${idx}`);
+  analysis.style.display = 'block';
+  analysis.innerHTML = `
+    <div class="score-mini">
+      <span class="score-mini-num" style="color:${sc};">${scoreVal}</span>
+      <div class="score-mini-bar"><div class="score-mini-fill" style="background:${sb};width:0%;" data-target="${scoreVal}"></div></div>
+      <span style="font-size:10px;color:#9ca3af;">/100</span>
+    </div>
+    <div class="slot-attr-row">
+      <span class="badge ${hbc}">${profile.hook}</span>
+      <span class="badge bb">${profile.cta}</span>
+      <span class="badge ba">${profile.style}</span>
+      <span class="conf-pill ${confCls}" style="font-size:9px;">${conf}%</span>
+    </div>
+    <div style="font-size:9px;color:#9ca3af;margin-bottom:5px;">🤖 ${source || 'GPT-4o'} · Real analysis</div>
+    <div class="slot-diag" style="font-size:11px;color:#6b7280;line-height:1.5;">
+      ${profile.headline.replace(/"/g,'')}
+    </div>`;
+  setTimeout(() => {
+    const fill = analysis.querySelector('.score-mini-fill');
+    if (fill) fill.style.width = fill.dataset.target + '%';
+  }, 100);
+}
+
+function renderCompareResults(slots) {
+  const scored = slots.map(s => ({ ...s, label: `Creative ${s.idx}` }));
+  const winner = scored.reduce((a, b) => (a.score || 0) > (b.score || 0) ? a : b);
+
+  // Highlight winner slot
+  scored.forEach(s => {
+    const el = document.getElementById(`slot-${s.idx}`);
+    if (el) el.classList.toggle('has-winner', s.idx === winner.idx);
+    const num = el?.querySelector('.slot-num');
+    if (num && s.idx === winner.idx) num.innerHTML = `Creative ${s.idx} <span style="background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;font-size:10px;padding:1px 7px;border-radius:99px;margin-left:4px;">🏆 Winner</span>`;
+  });
+
+  const bestHookIdx  = scored.reduce((bi,s,i,a) => (HOOK_RANK[s.profile?.hook]||0) > (HOOK_RANK[a[bi].profile?.hook]||0) ? i : bi, 0);
+  const bestCTAIdx   = scored.reduce((bi,s,i,a) => (CTA_RANK[s.profile?.cta]||0)   > (CTA_RANK[a[bi].profile?.cta]||0)   ? i : bi, 0);
+  const bestCTRIdx   = scored.reduce((bi,s,i,a) => ((s.profile?.predictedCTR.max)||0) > ((a[bi].profile?.predictedCTR.max)||0) ? i : bi, 0);
+  const bestCVRIdx   = scored.reduce((bi,s,i,a) => ((s.profile?.predictedCVR.max)||0) > ((a[bi].profile?.predictedCVR.max)||0) ? i : bi, 0);
+  const bestFatIdx   = scored.reduce((bi,s,i,a) => ({Low:3,Medium:2,High:1}[s.profile?.fatigue]||0) > ({Low:3,Medium:2,High:1}[a[bi].profile?.fatigue]||0) ? i : bi, 0);
+  const bestFitIdx   = scored.reduce((bi,s,i,a) => (s.profile?.resonance||0) > (a[bi].profile?.resonance||0) ? i : bi, 0);
+
+  const metrics = [
+    { label: 'Hook strength',  vals: scored.map((s,i) => ({ label:s.label, val: HOOK_LABEL[s.profile?.hook] || s.profile?.hook || '—', best: i===bestHookIdx })) },
+    { label: 'CTA clarity',    vals: scored.map((s,i) => ({ label:s.label, val: CTA_LABEL[s.profile?.cta]   || s.profile?.cta  || '—', best: i===bestCTAIdx  })) },
+    { label: 'Predicted CTR',  vals: scored.map((s,i) => ({ label:s.label, val: s.profile ? `${s.profile.predictedCTR.min}–${s.profile.predictedCTR.max}%` : '—', best: i===bestCTRIdx })) },
+    { label: 'Predicted CVR',  vals: scored.map((s,i) => ({ label:s.label, val: s.profile ? `${s.profile.predictedCVR.min}–${s.profile.predictedCVR.max}%` : '—', best: i===bestCVRIdx })) },
+    { label: 'Fatigue risk',   vals: scored.map((s,i) => ({ label:s.label, val: s.profile?.fatigue || '—', best: i===bestFatIdx })) },
+    { label: 'Audience fit',   vals: scored.map((s,i) => ({ label:s.label, val: s.profile ? `${s.profile.resonance}/5` : '—', best: i===bestFitIdx })) },
+    { label: 'AI score',       vals: scored.map((s,i) => ({ label:s.label, val: s.score ? `${s.score}/100` : '—', best: s.idx===winner.idx })) },
+  ];
+
+  const colsStyle = `grid-template-columns: 130px ${scored.map(()=>'1fr').join(' ')}`;
+  const headerCells = `<div class="ct-metric"></div>${scored.map(s=>`<div style="font-weight:700;color:#1a1a2e;font-size:11px;">${s.label}${s.idx===winner.idx?' 🏆':''}</div>`).join('')}`;
+  const tableRows = metrics.map(m => {
+    const cells = m.vals.map(v => `<div class="ct-val ${v.best?'ct-best':''}">${v.val}</div>`).join('');
+    return `<div class="ct-row" style="${colsStyle}"><div class="ct-metric">${m.label}</div>${cells}</div>`;
+  }).join('');
+
+  const wp = winner.profile;
+  const reasons = [
+    { label:'Hook', val: wp ? wp.hook + ' hook' : '—' },
+    { label:'Style', val: wp ? wp.style : '—' },
+    { label:'Predicted CTR', val: wp ? `${wp.predictedCTR.min}–${wp.predictedCTR.max}%` : '—' },
+  ];
+
+  document.getElementById('compare-results').style.display = 'block';
+  document.getElementById('compare-results').innerHTML = `
+    <div class="winner-card">
+      <div class="winner-top">
+        <div class="winner-crown">🏆</div>
+        <div>
+          <div class="winner-title">Recommended winner: ${winner.label}</div>
+          <div class="winner-sub">Score ${winner.score}/100 · ${wp?.hook||''} hook · ${wp?.style||''} format</div>
+        </div>
+      </div>
+      <p style="font-size:12px;opacity:.9;line-height:1.6;margin-bottom:10px;">${wp?.headline?.replace(/"/g,'')||'This creative shows the strongest predicted performance based on hook strength, CTA clarity, and platform fit.'}</p>
+      <div class="winner-reasons">
+        ${reasons.map(r=>`<div class="winner-reason"><div class="wr-label">${r.label}</div><div class="wr-val">${r.val}</div></div>`).join('')}
+      </div>
+    </div>
+    <div class="compare-table">
+      <div class="ct-header" style="${colsStyle}">${headerCells}</div>
+      ${tableRows}
+    </div>`;
+}
+
+// ─── Event wiring ─────────────────────────────────────────────────────────────
+document.querySelectorAll('.attr-pills').forEach(container => {
+  container.addEventListener('click', e => {
+    const pill = e.target.closest('.apill');
+    if(!pill) return;
+    const group = container.dataset.group;
+    if(pill.classList.contains('active')) {
+      pill.classList.remove('active');
+      state.attrs[group] = null;
+      state.attrSource[group] = null;
+      const el = document.getElementById('src-' + group);
+      if(el) el.style.display = 'none';
+    } else {
+      container.querySelectorAll('.apill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      const prev = state.attrSource[group];
+      state.attrs[group] = pill.dataset.val;
+      state.attrSource[group] = prev === 'ai' ? 'manual' : 'manual';
+      showSourceBadge(group, state.attrSource[group]);
+    }
+    updateAnalyzeBtn();
+  });
+});
+
+document.querySelectorAll('.plat-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.plat-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.platform = btn.dataset.plat;
+  });
+});
+
+function updateAnalyzeBtn() {
+  const hasMetrics = gv('m-ctr') && gv('m-cvr') && gi('m-impr');
+  const ok = hasMetrics || state.hasImage;
+  document.getElementById('analyze-btn').disabled = !ok;
+  document.getElementById('form-hint').style.display = ok ? 'none' : 'block';
+}
+
+['m-ctr','m-cvr','m-impr'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateAnalyzeBtn);
+});
+
+document.getElementById('sample-btn').addEventListener('click', () => {
+  ['m-ctr','m-cpc','m-cvr','m-cpa','m-spend','m-impr','m-clks','m-convs'].forEach((id,i) => {
+    document.getElementById(id).value = ['2.34','0.87','3.2','27.19','842','124500','2915','93'][i];
+  });
+  document.querySelectorAll('.plat-btn').forEach(b => b.classList.toggle('active', b.dataset.plat==='TikTok'));
+  state.platform = 'TikTok';
+  const samp = {hook:'Curiosity',cta:'Benefit-based',emo:'Aspiration',style:'UGC'};
+  Object.entries(samp).forEach(([group,val]) => {
+    const c = document.querySelector(`.attr-pills[data-group="${group}"]`);
+    if(!c) return;
+    c.querySelectorAll('.apill').forEach(p => p.classList.toggle('active', p.dataset.val===val));
+    state.attrs[group] = val;
+    state.attrSource[group] = 'manual';
+    showSourceBadge(group, 'manual');
+  });
+  updateAnalyzeBtn();
+});
+
+document.getElementById('analyze-btn').addEventListener('click', () => {
+  const hasMetrics = gv('m-ctr') && gv('m-cvr') && gi('m-impr');
+  if(!hasMetrics && state.hasImage && !state.aiProfile) {
+    if(state.aiProfile) renderPredictedPerf(state.aiProfile);
+    return;
+  }
+  if(!hasMetrics) return;
+
+  const pp = document.getElementById('predicted-perf-card');
+  if(pp) pp.style.display = 'none';
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('loading-state').style.display = 'flex';
+  document.getElementById('analysis-results').style.display = 'none';
+
+  setTimeout(() => {
+    const result = runAnalysis();
+    document.getElementById('loading-state').style.display = 'none';
+    const ar = document.getElementById('analysis-results');
+    ar.innerHTML = renderResults(result);
+    ar.style.display = 'block';
+    setTimeout(() => {
+      const bar = document.getElementById('score-bar-fill');
+      if(bar) bar.style.width = result.score + '%';
+    }, 80);
+    document.getElementById('btn-label').textContent = 'Re-analyze';
+  }, 1000);
+});
+
+// Image upload
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('file-input');
+const previewImg = document.getElementById('preview-img');
+
+async function handleFile(file) {
+  if (!file) return;
+  const isVideo = file.type.startsWith('video/');
+  const isImage = file.type.startsWith('image/');
+  if (!isVideo && !isImage) {
+    showAIError({ message: 'Unsupported format. Upload PNG, JPG, WebP, MP4, MOV, or WebM.' }, 'image');
+    return;
+  }
+  // Hide previous errors
+  document.getElementById('ai-error').style.display = 'none';
+  state.fileType = isVideo ? 'video' : 'image';
+  state.pendingFile = file;
+  state.hasImage = true;
+
+  // Show media preview
+  const vidEl = document.getElementById('preview-video');
+  if (isImage) {
+    const reader = new FileReader();
+    reader.onloadend = () => { previewImg.src = reader.result; previewImg.style.display = 'block'; };
+    reader.readAsDataURL(file);
+    vidEl.style.display = 'none';
+    setFileTypeBadge('IMAGE · GPT-4o', 'ftype-img');
+  } else {
+    vidEl.src = URL.createObjectURL(file);
+    vidEl.style.display = 'block';
+    previewImg.style.display = 'none';
+    setFileTypeBadge('VIDEO · Gemini', 'ftype-vid');
+  }
+  dropzone.style.display = 'none';
+  document.getElementById('remove-img-btn').style.display = 'flex';
+  document.getElementById('scan-overlay').style.display = 'flex';
+  setScanText(isVideo ? '🎬 Preparing video upload…' : '🤖 Sending to GPT-4o Vision…', '');
+
+  try {
+    let rawProfile, apiSrc;
+    if (isVideo) {
+      const result = await callGeminiVideo(file); // returns { profile, source }
+      rawProfile = result.profile; apiSrc = result.source;
+    } else {
+      rawProfile = await callGPT4oVision(file); apiSrc = 'GPT-4o';
+    }
+    document.getElementById('scan-overlay').style.display = 'none';
+    applyAIAttributes(validateProfile(rawProfile), apiSrc);
+  } catch (err) {
+    console.error('AI analysis error:', err);
+    document.getElementById('scan-overlay').style.display = 'none';
+    showAIError(err, isVideo ? 'video' : 'image');
+    state.hasImage = false;
+  }
+  updateAnalyzeBtn();
+}
+
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('over'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('over'));
+dropzone.addEventListener('drop', e => { e.preventDefault(); dropzone.classList.remove('over'); handleFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+function removeImage() {
+  previewImg.style.display = 'none';
+  previewImg.src = '';
+  const vidEl = document.getElementById('preview-video');
+  vidEl.style.display = 'none'; vidEl.src = '';
+  const ftb = document.getElementById('ftype-badge');
+  if (ftb) ftb.style.display = 'none';
+  document.getElementById('ai-error').style.display = 'none';
+  state.fileType = null; state.apiSource = null;
+  dropzone.style.display = 'block';
+  document.getElementById('remove-img-btn').style.display = 'none';
+  document.getElementById('scan-overlay').style.display = 'none';
+  document.getElementById('ai-diag-card').style.display = 'none';
+  const pp = document.getElementById('predicted-perf-card');
+  if(pp) pp.remove();
+  fileInput.value = '';
+  state.hasImage = false;
+  state.aiProfile = null;
+  ['hook','cta','emo','style'].forEach(g => {
+    if(state.attrSource[g] === 'ai') {
+      document.querySelector(`.attr-pills[data-group="${g}"]`).querySelectorAll('.apill').forEach(p => p.classList.remove('active'));
+      state.attrs[g] = null; state.attrSource[g] = null;
+      const el = document.getElementById('src-' + g); if(el) el.style.display = 'none';
+    }
+  });
+  document.getElementById('attrs-opt').textContent = 'select or upload image';
+  updateAnalyzeBtn();
+}
+
+function resetApp() {
+  ['m-ctr','m-cpc','m-cvr','m-cpa','m-spend','m-impr','m-clks','m-convs'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.querySelectorAll('.apill').forEach(p => p.classList.remove('active'));
+  ['hook','cta','emo','style'].forEach(k => { state.attrs[k]=null; state.attrSource[k]=null; const el=document.getElementById('src-'+k); if(el){el.style.display='none';} });
+  document.getElementById('analysis-results').style.display = 'none';
+  document.getElementById('loading-state').style.display = 'none';
+  document.getElementById('empty-state').style.display = 'flex';
+  const pp = document.getElementById('predicted-perf-card'); if(pp) pp.remove();
+  document.getElementById('btn-label').textContent = 'Analyze creative';
+  removeImage();
+  updateAnalyzeBtn();
+}
+
+function switchMode(mode) {
+  state.mode = mode;
+  document.getElementById('btn-single').classList.toggle('active', mode==='single');
+  document.getElementById('btn-compare').classList.toggle('active', mode==='compare');
+  document.getElementById('single-section').style.display = mode==='single' ? 'block' : 'none';
+  document.getElementById('compare-section').style.display = mode==='compare' ? 'block' : 'none';
+  if(mode==='compare' && slotCount===0) initCompareSlots();
+}
+
+// ─── Initialisation ───────────────────────────────────────────────────────────
+updateLiveBadge();
+updateKeyStatuses();
+</script>
+</body>
+</html>
